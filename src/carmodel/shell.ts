@@ -31,6 +31,8 @@ export interface BodyDef {
   flare: [number, number];
   /** Gap between tyre and arch. */
   archGap: number;
+  /** How far the middle of bonnet and rear deck sits below the fenders, metres. */
+  dip?: [number, number];
 }
 
 export interface Frame { wb: number; width: number; length: number; rF: number; rR: number; }
@@ -40,27 +42,39 @@ export class Shell {
   readonly lF: number;
   readonly lR: number;
   readonly hw: number;
+  /** Extra height over the wheels so that the arch always fits under the fender. */
+  private raise: [number, number];
   constructor(readonly d: BodyDef, readonly f: Frame) {
     this.lF = f.wb / 2 + d.ohF;
     this.lR = this.lF - f.length;
     this.hw = f.width / 2;
+    const need = (c: number, r: number) => Math.max(0, r * 2 + d.archGap + 0.05 - smoothCurve(d.top, this.u(c)));
+    this.raise = [need(f.wb / 2, f.rF), need(-f.wb / 2, f.rR)];
+  }
+  private bump(l: number, front: boolean) { const q = (l - (front ? 1 : -1) * this.f.wb / 2) / (front ? (l > this.f.wb / 2 ? 0.82 : 1.0) : 1.0); return Math.abs(q) < 1 ? (1 - q * q) ** 2 : 0; }
+  /** Depth of the valley between the fenders. */
+  valley(l: number, x: number) {
+    const [a, b] = this.d.dip ?? [0.015, 0], v = (a + this.raise[0]) * this.bump(l, true) + (b + this.raise[1]) * this.bump(l, false);
+    return v * smoothstep(0.78, 0.25, Math.abs(x) / this.hw);
   }
   l(u: number) { return this.lR + ((u + 1) / 2) * this.f.length; }
   u(l: number) { return ((l - this.lR) / this.f.length) * 2 - 1; }
 
   /** Shrink factors of the section near nose and tail. */
-  private ends(l: number): [number, number, number] {
+  private ends(l: number): [number, number, number, number] {
     const { nose, tail } = this.d;
     const a = (l - (this.lF - nose[0])) / nose[0], b = (this.lR + tail[0] - l) / tail[0];
     const q = a > 0 ? nose : b > 0 ? tail : null;
-    if (!q) return [1, 1, 0];
-    const t = Math.min(1, a > 0 ? a : b);
-    return [Math.pow(1 - Math.pow(t, q[1]), 1 / q[1]), Math.pow(1 - Math.pow(t, q[2]), 1 / q[2]), q[3]];
+    if (!q) return [1, 1, 0, 1];
+    const t = Math.min(0.975, a > 0 ? a : b);
+    // The lower half closes later than the upper half, so bumpers reach down to the sill.
+    const low = q[2] * 2.6;
+    return [Math.pow(1 - Math.pow(t, q[1]), 1 / q[1]), Math.pow(1 - Math.pow(t, q[2]), 1 / q[2]), q[3], Math.pow(1 - Math.pow(t, low), 1 / low)];
   }
 
   private sect(l: number) {
     const u = this.u(l), d = this.d;
-    const yS = smoothCurve(d.sill, u), yT = smoothCurve(d.top, u), W = smoothCurve(d.plan, u) * this.hw;
+    const yS = smoothCurve(d.sill, u), yT = smoothCurve(d.top, u) + this.raise[0] * this.bump(l, true) + this.raise[1] * this.bump(l, false), W = smoothCurve(d.plan, u) * this.hw;
     return { yS, yT, yM: lerp(yS, yT, d.mid), W };
   }
 
@@ -84,14 +98,16 @@ export class Shell {
     return Math.max(0, w);
   }
 
-  bottom(l: number) { const s = this.sect(l), [, sh, yc] = this.ends(l); return yc + (s.yS - yc) * sh; }
+  /** Half width of the plan view, before any section shaping. */
+  planW(l: number) { return smoothCurve(this.d.plan, this.u(l)) * this.hw; }
+  bottom(l: number) { const s = this.sect(l), [, , yc, lo] = this.ends(l); return yc + (s.yS - yc) * lo; }
   topC(l: number) { const s = this.sect(l), [, sh, yc] = this.ends(l); return yc + (s.yT - yc) * sh; }
 
   /** Half width at station l and height y. */
   W(l: number, y: number): number {
-    const s = this.sect(l), [sw, sh, yc] = this.ends(l);
+    const s = this.sect(l), [sw, sh, yc, low] = this.ends(l);
     if (sh < 1e-4) return 0;
-    const q = yc + (y - yc) / sh;
+    const q = yc + (y - yc) / (y < yc ? low : sh);
     if (q > s.yT || q < s.yS) return 0;
     return this.w0(l, q, s) * sw;
   }
@@ -99,10 +115,11 @@ export class Shell {
   /** Height of the upper surface above lateral position x. */
   topY(l: number, x: number): number {
     const s = this.sect(l), [, sh, yc] = this.ends(l);
-    let lo = yc + (s.yM - yc) * sh, hi = yc + (s.yT - yc) * sh;
-    if (Math.abs(x) < 1e-3) return hi;
+    let lo = Math.max(yc, yc + (s.yM - yc) * sh), hi = yc + (s.yT - yc) * sh;
+    const v = this.valley(l, x);
+    if (Math.abs(x) < 1e-3) return hi - v;
     for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (this.W(l, m) > Math.abs(x)) lo = m; else hi = m; }
-    return lo;
+    return lo - v;
   }
 
   /** Station where a ray along the car from the front (dir 1) or rear (-1) meets the body. */
@@ -118,8 +135,11 @@ export class Shell {
   /** Point on the body from a view. front/rear take (x, y); side takes (l, y); top takes (l, x). z is backward. */
   project(view: View, a: number, b: number): V3 {
     switch (view) {
-      case 'front': return [a, b, -this.endL(a, b, 1)];
-      case 'rear': return [a, b, -this.endL(a, b, -1)];
+      case 'front': case 'rear': {
+        // Points beyond the silhouette slide back onto it.
+        const dir = view === 'front' ? 1 : -1, m = Math.max(0, this.W((dir > 0 ? this.lF : this.lR) - dir * 0.42, b) - 0.004), x = clamp(a, -m, m);
+        return [x, b, -this.endL(x, b, dir)];
+      }
       case 'side': return [this.W(a, b), b, -a];
       case 'top': return [b, this.topY(a, b), -a];
     }
@@ -175,7 +195,7 @@ export function layPanel(s: Soup, rows: V3[][], m: Mat, off: number, face: V3) {
 }
 
 /** Thin dark line on the skin, used for shut lines. */
-export function seam(s: Soup, sh: Shell, view: View, path: [number, number][], width = 0.007, m: Mat = M.gap, off = 0.0015, step = 0.06) {
+export function seam(s: Soup, sh: Shell, view: View, path: [number, number][], width = 0.007, m: Mat = M.gap, off = 0.0028, step = 0.06) {
   const pts: V3[] = [];
   let len = 0;
   for (let i = 1; i < path.length; i++) len += Math.hypot(path[i]![0] - path[i - 1]![0], path[i]![1] - path[i - 1]![1]);
@@ -207,9 +227,13 @@ export function buildShell(paint: Soup, trim: Soup, sh: Shell, detail: number, c
   // Stations: even spacing, plus dense samples in the rounded ends and around each arch.
   const st = new Set<number>();
   const add = (l: number) => { if (l >= lR && l <= lF) st.add(Math.round(l * 2000) / 2000); };
-  const base = lerp(0.2, 0.085, detail), nEnd = Math.round(lerp(6, 14, detail)), nArch = Math.round(lerp(10, 24, detail));
+  const base = lerp(0.2, 0.085, detail), nEnd = Math.round(lerp(5, 14, detail)), nArch = Math.round(lerp(10, 24, detail));
   for (let l = lR; l < lF; l += base) if (!arches.some((a) => Math.abs(l - a.c) < a.r + 0.03)) add(l);
-  for (let i = 0; i <= nEnd; i++) { const q = Math.sin(((i / nEnd) * Math.PI) / 2); add(lF - d.nose[0] + d.nose[0] * q); add(lR + d.tail[0] - d.tail[0] * q); }
+  // Two families of samples: even steps along the car, and even steps of the closing curve.
+  for (let i = 0; i <= nEnd; i++) for (const [e, sgn, tip] of [[d.nose, 1, lF], [d.tail, -1, lR]] as const) {
+    for (const q of [i / nEnd, Math.pow(1 - Math.pow(i / nEnd, e[1]), 1 / e[1])]) if (q <= 0.976) add(tip - sgn * e[0] * (1 - q));
+    add(tip - sgn * e[0] * 0.025); add(tip);
+  }
   for (const a of arches) {
     const lo = Math.asin(clamp((sh.bottom(a.c - a.r * 0.96) - a.y) / a.r, -0.9, 0.9)), hi = Math.PI - Math.asin(clamp((sh.bottom(a.c + a.r * 0.96) - a.y) / a.r, -0.9, 0.9));
     for (let i = 0; i <= nArch; i++) add(a.c - a.r * Math.cos(lerp(lo, hi, i / nArch)));
@@ -217,7 +241,7 @@ export function buildShell(paint: Soup, trim: Soup, sh: Shell, detail: number, c
   }
   const ls = [...st].sort((a, b) => a - b).filter((l, i, q) => i === 0 || l - q[i - 1]! > 0.0012);
 
-  const nr = Math.round(lerp(11, 24, detail)), split = 0.36;
+  const nr = Math.round(lerp(10, 30, detail)), split = 0.36;
   const ring = (l: number): V3[] => {
     const lo = sh.bottom(l), hi = sh.topC(l), yb = Math.max(lo, archY(l));
     const yM = lerp(lo, hi, d.mid);
@@ -225,7 +249,7 @@ export function buildShell(paint: Soup, trim: Soup, sh: Shell, detail: number, c
     const yOf = (t: number) => (t < split ? lerp(lo, yM, t / split) : yM + (hi - yM) * Math.pow(Math.sin((((t - split) / (1 - split)) * Math.PI) / 2), 2 / d.n));
     const tOf = (y: number) => (y <= yM ? (split * (y - lo)) / (yM - lo || 1) : split + (1 - split) * (2 / Math.PI) * Math.asin(Math.pow(clamp((y - yM) / (hi - yM || 1), 0, 1), d.n / 2)));
     const t0 = clamp(tOf(yb), 0, 0.98);
-    return Array.from({ length: nr + 1 }, (_, i) => { const t = lerp(t0, 1, i / nr), y = i === 0 ? yb : yOf(t); return [i === nr ? 0 : sh.W(l, Math.min(y, hi - 1e-5)), y, -l] as V3; });
+    return Array.from({ length: nr + 1 }, (_, i) => { const t = lerp(t0, 1, i / nr), y = i === 0 ? yb : yOf(t); const x = i === nr ? 0 : sh.W(l, Math.min(y, hi - 1e-5)); return [x, i > nr * 0.5 ? y - sh.valley(l, x) : y, -l] as V3; });
   };
   const rows = ls.map(ring);
   paint.mirror = trim.mirror = true;
@@ -240,6 +264,8 @@ export function buildShell(paint: Soup, trim: Soup, sh: Shell, detail: number, c
     if (cut?.(-(a[2] + c[2]) / 2, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2)) continue;
     if (inside === 4) trim.quad(a, e, c, b, M.black); else paint.quad(a, e, c, b, PAINT);
   }
+  // Flat faces close the two ends.
+  for (const [r, f] of [[rows[0]!, false], [rows.at(-1)!, true]] as const) paint.grid([r, r.map((p): V3 => [0, p[1], p[2]])], PAINT, f);
   // Arch lips and inner wells.
   for (const a of arches) {
     const pts: V3[] = [];

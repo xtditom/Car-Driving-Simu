@@ -9,6 +9,8 @@ export interface PhysicsSpec {
   width: number;
   height: number;
   wheelbase: number;
+  /** Front axle to nose. */
+  overhang: number;
   track: number;
   /** Wheel radius front and rear. */
   radiusF: number;

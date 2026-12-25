@@ -50,7 +50,7 @@ export function terrainMaterial(t: GroundTextures) {
     vec2 cuv = ( ( vW.xz - ( ${org} ) ) / ${size} * ( ${n} - 1.0 ) + 0.5 ) / ${n};
     vec4 cov = texture2D( tCover, cuv );
     float dist = length( vW - cameraPosition );
-    vec2 uvA = vW.xz / 5.2, uvB = vW.xz / 23.0; vec2 ax = dFdx( uvA ), ay = dFdy( uvA ), bx = dFdx( uvB ), by = dFdy( uvB );
+    vec2 uvA = vW.xz / 2.7, uvB = vW.xz / 17.0; vec2 ax = dFdx( uvA ), ay = dFdy( uvA ), bx = dFdx( uvB ), by = dFdy( uvB );
     float macro = textureGrad( tC, vec3( vW.zx / 141.0, 3.0 ), dFdx( vW.zx / 141.0 ), dFdy( vW.zx / 141.0 ) ).a;
     float macro2 = textureGrad( tC, vec3( vW.xz / 53.0, 1.0 ), dFdx( vW.xz / 53.0 ), dFdy( vW.xz / 53.0 ) ).a;
     float slope = 1.0 - gN.y;
@@ -95,9 +95,9 @@ export function roadMaterial(t: GroundTextures) {
   return common(std({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), t.ground, 'road', /* glsl */ `
     float hw = vAux.x, style = vAux.y, mask = vAux.z + 0.5; float x = vUvR.x, s = vUvR.y;
     float dist = length( vW - cameraPosition );
-    vec2 uv = vW.xz / 3.1; Lay a = layer( uv, 6.0, dFdx( uv ), dFdy( uv ) ); vec2 uv2 = vW.xz / 17.0; Lay b = layer( uv2, 6.0, dFdx( uv2 ), dFdy( uv2 ) );
+    vec2 uv = vW.xz / 1.7; Lay a = layer( uv, 6.0, dFdx( uv ), dFdy( uv ) ); vec2 uv2 = vW.xz / 11.0; Lay b = layer( uv2, 6.0, dFdx( uv2 ), dFdy( uv2 ) );
     float big = texture( tC, vec3( vW.xz / 71.0, 3.0 ) ).a, mid = texture( tC, vec3( vW.zx / 19.0, 5.0 ) ).a;
-    vec3 c = mix( a.c, b.c, 0.35 ) * ( 0.8 + 0.5 * big ); float r = a.r; vec2 n = a.n * 0.8 + b.n * 0.4;
+    vec3 c = mix( a.c, b.c, 0.35 ) * vec3( 1.06, 1.0, 0.92 ) * ( 0.8 + 0.5 * big ); float r = a.r; vec2 n = a.n * 0.8 + b.n * 0.4;
     float city = step( 2.5, style ) * step( style, 6.5 ), circuit = step( 8.5, style ) * step( style, 9.5 ), pad = step( 9.5, style );
     c *= mix( 1.35, 0.85, circuit ); c = mix( c, c * vec3( 1.05, 1.0, 0.94 ) * 1.12, city );
     // Repair patches, laid in rectangles.
@@ -129,7 +129,7 @@ export function roadMaterial(t: GroundTextures) {
     float worn = smoothstep( 0.12, 0.5, a.h * 0.55 + mid * 0.75 - 0.16 ) * 0.92;
     white = clamp( white, 0.0, 1.0 ) * worn; yellow = clamp( yellow, 0.0, 1.0 ) * worn;
     c = mix( c, vec3( 0.62, 0.61, 0.57 ), white ); c = mix( c, vec3( 0.72, 0.42, 0.035 ), yellow ); r = mix( r, 0.62, max( white, yellow ) );
-    gN = normalize( gN + vec3( n.x, 0.0, n.y ) * mix( 0.55, 0.12, smoothstep( 10.0, 120.0, dist ) ) );
+    gN = normalize( gN + vec3( n.x, 0.0, n.y ) * mix( 0.34, 0.08, smoothstep( 8.0, 90.0, dist ) ) );
     if ( uWet > 0.0 ) {
       float dips = big * 0.6 + mid * 0.45 + track * 0.12 + smoothstep( hw - 1.6, hw, abs( x ) ) * 0.08; float pud = smoothstep( 0.62, 0.52, dips + ( 1.0 - uWet ) * 0.5 );
       pud = smoothstep( 0.5, 0.63, 1.0 - dips + uWet * 0.12 ) * smoothstep( 0.35, 0.9, uWet );
@@ -145,7 +145,7 @@ export function roadMaterial(t: GroundTextures) {
 /** Gravel and dirt tracks with two worn ruts. */
 export function looseMaterial(t: GroundTextures) {
   return common(std({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), t.ground, 'loose', /* glsl */ `
-    float hw = vAux.x, x = vUvR.x, s = vUvR.y; vec2 uv = vW.xz / 4.2, uvb = vW.xz / 19.0;
+    float hw = vAux.x, x = vUvR.x, s = vUvR.y; vec2 uv = vW.xz / 2.1, uvb = vW.xz / 13.0;
     Lay a = layer( uv, 4.0, dFdx( uv ), dFdy( uv ) ), b = layer( uvb, 4.0, dFdx( uvb ), dFdy( uvb ) ), g = layer( uv, vAux.y > 7.5 ? 2.0 : 0.0, dFdx( uv ), dFdy( uv ) );
     float wob = ( b.h - 0.5 ) * 0.9; float rut = exp( - pow( ( abs( x + wob ) - 1.35 ) * 1.9, 2.0 ) );
     vec3 c = mix( a.c, b.c, 0.4 ); c = mix( c, c * vec3( 0.78, 0.7, 0.62 ), rut * 0.75 ); if ( vAux.y > 7.5 ) c = mix( c, c * vec3( 1.5, 1.15, 0.82 ), 0.8 );
@@ -159,7 +159,7 @@ export function looseMaterial(t: GroundTextures) {
 /** Verge that fades out over the terrain with a ragged edge. */
 export function shoulderMaterial(t: GroundTextures) {
   return common(std({ transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, depthWrite: false }), t.ground, 'shoulder', /* glsl */ `
-    vec2 uv = vW.xz / 4.2, uvb = vW.xz / 19.0; Lay a = layer( uv, 4.0, dFdx( uv ), dFdy( uv ) ), b = layer( uvb, 4.0, dFdx( uvb ), dFdy( uvb ) ), d = layer( uv, 2.0, dFdx( uv ), dFdy( uv ) );
+    vec2 uv = vW.xz / 2.1, uvb = vW.xz / 13.0; Lay a = layer( uv, 4.0, dFdx( uv ), dFdy( uv ) ), b = layer( uvb, 4.0, dFdx( uvb ), dFdy( uvb ) ), d = layer( uv, 2.0, dFdx( uv ), dFdy( uv ) );
     float sandy = smoothstep( 0.3, 0.8, vAux.y ); vec3 c = mix( mix( a.c, b.c, 0.35 ), d.c * vec3( 0.86, 0.82, 0.78 ), sandy * 0.75 );
     c *= mix( 1.0, 0.6, uWet ); gR = mix( a.r, 0.5, uWet ); gN = normalize( gN + vec3( a.n.x, 0.0, a.n.y ) * 0.9 );
     diffuseColor.rgb = c; diffuseColor.a = smoothstep( 0.18, 0.62, vAux.x + ( a.h - 0.5 ) * 0.7 + ( b.h - 0.5 ) * 0.5 ); gO = a.o;
@@ -184,7 +184,7 @@ export function pavingMaterial(t: GroundTextures) {
 
 export function decalMaterial(t: GroundTextures) {
   return common(std({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), t.ground, 'decal', /* glsl */ `
-    vec2 uv = vW.xz / 3.1; Lay a = layer( uv, 6.0, dFdx( uv ), dFdy( uv ) ); float aa = fwidth( vUvR.x ) + 0.01; float k = 1.0;
+    vec2 uv = vW.xz / 1.7; Lay a = layer( uv, 6.0, dFdx( uv ), dFdy( uv ) ); float aa = fwidth( vUvR.x ) + 0.01; float k = 1.0;
     if ( vAux.x < 0.5 ) { float q = abs( fract( vUvR.x / 1.1 ) - 0.5 ) * 1.1; k = 1.0 - smoothstep( 0.27 - aa, 0.27 + aa, q ); }
     diffuseColor.rgb = vec3( 0.62, 0.61, 0.57 ) * mix( 1.0, 0.7, uWet ); diffuseColor.a = k * smoothstep( 0.2, 0.55, a.h + 0.08 ) * 0.9; gR = mix( 0.65, 0.15, uWet );
   `, 'varying vec2 vUvR; varying vec4 vAux;', 'vUvR = uv; vAux = aux;', 'attribute vec4 aux; varying vec2 vUvR; varying vec4 vAux;');
@@ -223,8 +223,8 @@ export function waterMaterial(t: GroundTextures) {
     float depth = max( - bed, 0.0 );
     // Three drifting ripple layers taken from the sand and rock normals.
     vec2 w = vec2( 0.0 ); float T = uTime;
-    #define RIP( S, V, L ) { vec2 q = p / S + V * T; w += ( textureGrad( tD, vec3( q, L ), dFdx( p / S ), dFdy( p / S ) ).xy * 2.0 - 1.0 ); }
-    RIP( 9.0, vec2( 0.021, 0.034 ), 2.0 ) RIP( 23.0, vec2( - 0.012, 0.016 ), 2.0 ) RIP( 61.0, vec2( 0.007, - 0.005 ), 2.0 )
+    #define RIP( S, V, L, C, N, K ) { mat2 R = mat2( C, N, - ( N ), C ); vec2 q = R * p / S; w += K * ( transpose( R ) * ( textureGrad( tD, vec3( q + V * T, L ), dFdx( q ), dFdy( q ) ).xy * 2.0 - 1.0 ) ); }
+    RIP( 7.0, vec2( 0.021, 0.034 ), 2.0, 0.93, 0.36, 0.7 ) RIP( 19.0, vec2( - 0.022, 0.016 ), 3.0, 0.42, 0.9, 0.7 ) RIP( 31.0, vec2( - 0.012, 0.016 ), 2.0, - 0.3, 0.95, 0.9 ) RIP( 97.0, vec2( 0.004, - 0.005 ), 3.0, 0.8, - 0.6, 0.8 )
     float calm = smoothstep( 1800.0, 80.0, dist ); gN = normalize( vec3( w.x * 0.2 * ( 0.25 + 0.75 * calm ), 1.0, w.y * 0.2 * ( 0.25 + 0.75 * calm ) ) );
     vec3 deep = vec3( 0.006, 0.035, 0.05 ), shallow = vec3( 0.05, 0.17, 0.15 ); vec3 c = mix( shallow, deep, smoothstep( 0.3, 7.0, depth ) );
     float swash = sin( T * 0.7 + p.y * 0.05 + p.x * 0.03 ) * 0.22; float foam = smoothstep( 0.75 + swash, 0.1 + swash, depth ) * smoothstep( 0.35, 0.7, texture( tC, vec3( p / 7.0 + vec2( T * 0.02, 0.0 ), 3.0 ) ).a + 0.12 );

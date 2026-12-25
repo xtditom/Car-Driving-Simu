@@ -7,14 +7,14 @@ export interface Mat { c: V3; metal: number; rough: number; light?: number; rim?
 export const LIGHT = { none: 0, head: 1, drl: 2, tail: 3, brake: 4, reverse: 5, left: 6, right: 7, glow: 8 } as const;
 
 export const M = {
-  black: { c: [0.012, 0.012, 0.013], metal: 0, rough: 0.62 } as Mat,
+  black: { c: [0.012, 0.012, 0.013], metal: 0, rough: 0.72 } as Mat,
   gloss: { c: [0.008, 0.008, 0.009], metal: 0, rough: 0.12 } as Mat,
   rubber: { c: [0.016, 0.016, 0.017], metal: 0, rough: 0.88 } as Mat,
   gap: { c: [0.002, 0.002, 0.002], metal: 0, rough: 0.95 } as Mat,
   chrome: { c: [0.78, 0.79, 0.8], metal: 1, rough: 0.12 } as Mat,
   steel: { c: [0.42, 0.43, 0.44], metal: 0.9, rough: 0.42 } as Mat,
   disc: { c: [0.36, 0.35, 0.34], metal: 0.9, rough: 0.36 } as Mat,
-  carbon: { c: [0.02, 0.021, 0.023], metal: 0.2, rough: 0.3 } as Mat,
+  carbon: { c: [0.013, 0.0135, 0.015], metal: 0, rough: 0.42 } as Mat,
   under: { c: [0.01, 0.01, 0.01], metal: 0, rough: 0.95 } as Mat,
   silver: { c: [0.5, 0.51, 0.52], metal: 0.8, rough: 0.35 } as Mat,
   cloth: { c: [0.03, 0.031, 0.034], metal: 0, rough: 0.92 } as Mat,
@@ -113,7 +113,7 @@ export class Soup {
   /** Surface of revolution about the x axis. Profile is [x, radius]. */
   lathe(c: V3, prof: [number, number][], m: Mat | ((i: number) => Mat), n = 28, start = 0, sweep = Math.PI * 2) {
     const rows = prof.map(([x, r]) => Array.from({ length: n + 1 }, (_, k) => { const g = start + (k / n) * sweep; return [c[0] + x, c[1] + Math.cos(g) * r, c[2] + Math.sin(g) * r] as V3; }));
-    this.grid(rows, typeof m === 'function' ? (_i, j) => m(j) : m, true);
+    this.grid(rows, typeof m === 'function' ? (_i, j) => m(j) : m, false);
   }
 
   get count() { return this.m.length; }
@@ -121,7 +121,7 @@ export class Soup {
   /** Weld, split at creases, index. */
   geometry(creaseDeg = 38): THREE.BufferGeometry {
     const n = this.m.length, P = this.p;
-    const fn = new Float32Array(n * 3), area = new Float32Array(n);
+    const fn = new Float32Array(n * 3), area = new Float32Array(n), ang = new Float32Array(n * 3);
     const buckets = new Map<string, number[]>();
     const keyOf = (i: number) => `${Math.round(P[i]! * 4000)},${Math.round(P[i + 1]! * 4000)},${Math.round(P[i + 2]! * 4000)}`;
     const keys: string[] = new Array(n * 3);
@@ -132,9 +132,13 @@ export class Soup {
       area[t] = l;
       if (l > 1e-12) { fn[t * 3] = x / l; fn[t * 3 + 1] = y / l; fn[t * 3 + 2] = z / l; }
       for (let k = 0; k < 3; k++) {
+        // Weight by the corner angle, so slivers do not bend the shading.
+        const i0 = o + k * 3, i1 = o + ((k + 1) % 3) * 3, i2 = o + ((k + 2) % 3) * 3;
+        const ux = P[i1]! - P[i0]!, uy = P[i1 + 1]! - P[i0 + 1]!, uz = P[i1 + 2]! - P[i0 + 2]!, vx = P[i2]! - P[i0]!, vy = P[i2 + 1]! - P[i0 + 1]!, vz = P[i2 + 2]! - P[i0 + 2]!;
+        ang[t * 3 + k] = l > 1e-10 ? Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy + uz * vz) / (Math.hypot(ux, uy, uz) * Math.hypot(vx, vy, vz) || 1)))) : 0;
         const key = (keys[t * 3 + k] = keyOf(o + k * 3));
         const b = buckets.get(key);
-        if (b) b.push(t); else buckets.set(key, [t]);
+        if (b) b.push(t * 3 + k); else buckets.set(key, [t * 3 + k]);
       }
     }
     const cos = Math.cos((creaseDeg * Math.PI) / 180);
@@ -146,9 +150,10 @@ export class Soup {
       for (let k = 0; k < 3; k++) {
         let x = 0, y = 0, z = 0;
         const fx = fn[t * 3]!, fy = fn[t * 3 + 1]!, fz = fn[t * 3 + 2]!;
-        for (const q of buckets.get(keys[t * 3 + k]!)!) {
+        for (const corner of buckets.get(keys[t * 3 + k]!)!) {
+          const q = (corner / 3) | 0, wq = ang[corner]!;
           const qx = fn[q * 3]!, qy = fn[q * 3 + 1]!, qz = fn[q * 3 + 2]!;
-          if (qx * fx + qy * fy + qz * fz >= cos) { x += qx * area[q]!; y += qy * area[q]!; z += qz * area[q]!; }
+          if (qx * fx + qy * fy + qz * fz >= cos) { x += qx * wq; y += qy * wq; z += qz * wq; }
         }
         const l = Math.hypot(x, y, z) || 1;
         x /= l; y /= l; z /= l;

@@ -56,7 +56,7 @@ const RAW: CarDef[] = [
     blurb: 'Short, light and cheerful. Everyone in Port Merrow learned to drive in one.',
     target: { topKmh: 180, zeroTo100: 9.0 },
     physics: phys({
-      mass: 1020, length: 3.72, width: 1.68, height: 1.5, wheelbase: 2.42, track: 1.46, radiusF: 0.3, radiusR: 0.3, cgHeight: 0.52, weightFront: 0.61,
+      mass: 1020, length: 3.72, width: 1.68, height: 1.5, wheelbase: 2.42, overhang: 0.67, track: 1.46, radiusF: 0.3, radiusR: 0.3, cgHeight: 0.52, weightFront: 0.61,
       drive: 'FWD', awdFront: 1, diffLock: 0.15,
       engine: { kw: 74, idle: 850, redline: 6600, curve: NA, turbo: 0, electric: false },
       gearKmh: gears(5, 48, 180), shiftTime: 0.24,
@@ -71,7 +71,7 @@ const RAW: CarDef[] = [
     blurb: 'Quiet, roomy and quicker than the school run needs.',
     target: { topKmh: 210, zeroTo100: 8.0 },
     physics: phys({
-      mass: 1420, length: 4.72, width: 1.83, height: 1.45, wheelbase: 2.8, track: 1.58, radiusF: 0.325, radiusR: 0.325, cgHeight: 0.52, weightFront: 0.59,
+      mass: 1420, length: 4.72, width: 1.83, height: 1.45, wheelbase: 2.8, overhang: 0.9, track: 1.58, radiusF: 0.325, radiusR: 0.325, cgHeight: 0.52, weightFront: 0.59,
       drive: 'FWD', awdFront: 1, diffLock: 0.2,
       engine: { kw: 125, idle: 800, redline: 6400, curve: TURBO, turbo: 0.35, electric: false },
       gearKmh: gears(6, 50, 210), shiftTime: 0.24,
@@ -86,7 +86,7 @@ const RAW: CarDef[] = [
     blurb: 'Thin pillars, skinny tyres and a chassis that talks the whole way.',
     target: { topKmh: 200, zeroTo100: 8.5 },
     physics: phys({
-      mass: 1010, length: 4.12, width: 1.62, height: 1.26, wheelbase: 2.42, track: 1.36, radiusF: 0.305, radiusR: 0.305, cgHeight: 0.47, weightFront: 0.52,
+      mass: 1010, length: 4.12, width: 1.62, height: 1.26, wheelbase: 2.42, overhang: 0.72, track: 1.36, radiusF: 0.305, radiusR: 0.305, cgHeight: 0.47, weightFront: 0.52,
       drive: 'RWD', awdFront: 0, diffLock: 0.35,
       engine: { kw: 96, idle: 900, redline: 7000, curve: HIGHREV, turbo: 0, electric: false },
       gearKmh: gears(5, 52, 200), shiftTime: 0.28,
@@ -101,7 +101,7 @@ const RAW: CarDef[] = [
     blurb: 'Long bed, long wheelbase, no hurry. Gravel is a road like any other.',
     target: { topKmh: 180, zeroTo100: 8.5 },
     physics: phys({
-      mass: 2020, length: 5.35, width: 1.96, height: 1.86, wheelbase: 3.3, track: 1.68, radiusF: 0.4, radiusR: 0.4, clearance: 0.27, cgHeight: 0.7, weightFront: 0.57,
+      mass: 2020, length: 5.35, width: 1.96, height: 1.86, wheelbase: 3.3, overhang: 0.93, track: 1.68, radiusF: 0.4, radiusR: 0.4, clearance: 0.27, cgHeight: 0.7, weightFront: 0.57,
       drive: 'AWD', awdFront: 0.4, diffLock: 0.5,
       engine: { kw: 175, idle: 700, redline: 5200, curve: TORQUEY, turbo: 0.3, electric: false },
       gearKmh: gears(6, 42, 180), shiftTime: 0.3,
@@ -116,7 +116,7 @@ const RAW: CarDef[] = [
     blurb: 'Built for the ground between the roads. Climbs like it has somewhere to be.',
     target: { topKmh: 200, zeroTo100: 7.0 },
     physics: phys({
-      mass: 2080, length: 4.62, width: 1.97, height: 1.88, wheelbase: 2.75, track: 1.7, radiusF: 0.41, radiusR: 0.41, clearance: 0.29, cgHeight: 0.7, weightFront: 0.52,
+      mass: 2080, length: 4.62, width: 1.97, height: 1.88, wheelbase: 2.75, overhang: 0.78, track: 1.7, radiusF: 0.41, radiusR: 0.41, clearance: 0.29, cgHeight: 0.7, weightFront: 0.52,
       drive: 'AWD', awdFront: 0.45, diffLock: 0.7,
       engine: { kw: 230, idle: 700, redline: 6000, curve: TURBO, turbo: 0.35, electric: false },
       gearKmh: gears(7, 40, 200), shiftTime: 0.2,
@@ -131,7 +131,7 @@ const RAW: CarDef[] = [
     blurb: 'Balanced on the throttle and happiest looking out of its side window.',
     target: { topKmh: 250, zeroTo100: 5.0 },
     physics: phys({
-      mass: 1240, length: 4.42, width: 1.76, height: 1.26, wheelbase: 2.55, track: 1.54, radiusF: 0.32, radiusR: 0.325, cgHeight: 0.46, weightFront: 0.51,
+      mass: 1240, length: 4.42, width: 1.76, height: 1.26, wheelbase: 2.55, overhang: 0.92, track: 1.54, radiusF: 0.32, radiusR: 0.325, cgHeight: 0.46, weightFront: 0.51,
       drive: 'RWD', awdFront: 0, diffLock: 0.9,
       engine: { kw: 235, idle: 950, redline: 7600, curve: TURBO, turbo: 0.5, electric: false },
       gearKmh: gears(6, 64, 250), shiftTime: 0.13,
@@ -146,7 +146,7 @@ const RAW: CarDef[] = [
     blurb: 'Seven litres and a long bonnet to point them with. Mind the back end.',
     target: { topKmh: 270, zeroTo100: 4.5 },
     physics: phys({
-      mass: 1660, length: 4.88, width: 1.93, height: 1.33, wheelbase: 2.82, track: 1.62, radiusF: 0.345, radiusR: 0.36, cgHeight: 0.54, weightFront: 0.52,
+      mass: 1660, length: 4.88, width: 1.93, height: 1.33, wheelbase: 2.82, overhang: 0.92, track: 1.62, radiusF: 0.345, radiusR: 0.36, cgHeight: 0.54, weightFront: 0.52,
       drive: 'RWD', awdFront: 0, diffLock: 0.6,
       engine: { kw: 400, idle: 750, redline: 6200, curve: TORQUEY, turbo: 0, electric: false },
       gearKmh: gears(5, 78, 270), shiftTime: 0.22,
@@ -161,7 +161,7 @@ const RAW: CarDef[] = [
     blurb: 'Wide arches, four driven wheels, and no opinion about the weather.',
     target: { topKmh: 240, zeroTo100: 3.8 },
     physics: phys({
-      mass: 1260, length: 4.02, width: 1.86, height: 1.44, wheelbase: 2.52, track: 1.64, radiusF: 0.33, radiusR: 0.33, clearance: 0.2, cgHeight: 0.48, weightFront: 0.55,
+      mass: 1260, length: 4.02, width: 1.86, height: 1.44, wheelbase: 2.52, overhang: 0.74, track: 1.64, radiusF: 0.33, radiusR: 0.33, clearance: 0.2, cgHeight: 0.48, weightFront: 0.55,
       drive: 'AWD', awdFront: 0.48, diffLock: 0.8,
       engine: { kw: 275, idle: 1100, redline: 7600, curve: TURBO, turbo: 0.45, electric: false },
       gearKmh: gears(6, 62, 240), shiftTime: 0.09,
@@ -176,7 +176,7 @@ const RAW: CarDef[] = [
     blurb: 'Light over the front, planted at the back. Made for Harrow Pass.',
     target: { topKmh: 300, zeroTo100: 3.8 },
     physics: phys({
-      mass: 1370, length: 4.38, width: 1.86, height: 1.27, wheelbase: 2.46, track: 1.6, radiusF: 0.335, radiusR: 0.35, clearance: 0.12, cgHeight: 0.43, weightFront: 0.42,
+      mass: 1370, length: 4.38, width: 1.86, height: 1.27, wheelbase: 2.46, overhang: 0.94, track: 1.6, radiusF: 0.335, radiusR: 0.35, clearance: 0.12, cgHeight: 0.43, weightFront: 0.42,
       drive: 'RWD', awdFront: 0, diffLock: 0.55,
       engine: { kw: 330, idle: 900, redline: 8600, curve: HIGHREV, turbo: 0, electric: false },
       gearKmh: gears(7, 74, 300), shiftTime: 0.08,
@@ -191,7 +191,7 @@ const RAW: CarDef[] = [
     blurb: 'Crosses the county in one breath and arrives without a crease.',
     target: { topKmh: 320, zeroTo100: 3.4 },
     physics: phys({
-      mass: 1840, length: 4.84, width: 1.98, height: 1.36, wheelbase: 2.86, track: 1.68, radiusF: 0.355, radiusR: 0.36, clearance: 0.13, cgHeight: 0.47, weightFront: 0.52,
+      mass: 1840, length: 4.84, width: 1.98, height: 1.36, wheelbase: 2.86, overhang: 0.92, track: 1.68, radiusF: 0.355, radiusR: 0.36, clearance: 0.13, cgHeight: 0.47, weightFront: 0.52,
       drive: 'AWD', awdFront: 0.32, diffLock: 0.55,
       engine: { kw: 460, idle: 700, redline: 6900, curve: TURBO, turbo: 0.3, electric: false },
       gearKmh: gears(8, 66, 320), shiftTime: 0.09,
@@ -206,7 +206,7 @@ const RAW: CarDef[] = [
     blurb: 'Ten cylinders behind your head and a nose like a blade.',
     target: { topKmh: 350, zeroTo100: 2.9 },
     physics: phys({
-      mass: 1440, length: 4.52, width: 2.0, height: 1.15, wheelbase: 2.64, track: 1.7, radiusF: 0.345, radiusR: 0.365, clearance: 0.1, cgHeight: 0.39, weightFront: 0.41,
+      mass: 1440, length: 4.52, width: 2.0, height: 1.15, wheelbase: 2.64, overhang: 0.98, track: 1.7, radiusF: 0.345, radiusR: 0.365, clearance: 0.1, cgHeight: 0.39, weightFront: 0.41,
       drive: 'RWD', awdFront: 0, diffLock: 0.6,
       engine: { kw: 560, idle: 1000, redline: 8800, curve: HIGHREV, turbo: 0, electric: false },
       gearKmh: gears(7, 92, 350), shiftTime: 0.05,
@@ -221,7 +221,7 @@ const RAW: CarDef[] = [
     blurb: 'Four motors and almost no sound until the wind arrives.',
     target: { topKmh: 420, zeroTo100: 2.2 },
     physics: phys({
-      mass: 1890, length: 4.7, width: 2.04, height: 1.17, wheelbase: 2.78, track: 1.74, radiusF: 0.355, radiusR: 0.365, clearance: 0.1, cgHeight: 0.36, weightFront: 0.47,
+      mass: 1890, length: 4.7, width: 2.04, height: 1.17, wheelbase: 2.78, overhang: 0.96, track: 1.74, radiusF: 0.355, radiusR: 0.365, clearance: 0.1, cgHeight: 0.36, weightFront: 0.47,
       drive: 'AWD', awdFront: 0.42, diffLock: 0.6,
       engine: { kw: 1250, idle: 0, redline: 21000, curve: EV, turbo: 0, electric: true },
       gearKmh: [440], shiftTime: 0,

@@ -147,7 +147,12 @@ export function installShaderPatches() {
   done = true;
   patch('lights_fragment_begin', DIR_BLOCK, SUN_BLOCK);
   // Sky light is dimmed where there is no sky.
-  THREE.ShaderChunk.lights_fragment_end += /* glsl */ `
+  // Less blue in the shade than a clear sky would really give; reads closer to how the eye adapts.
+  THREE.ShaderChunk.lights_fragment_end = `
+  #if defined( RE_IndirectDiffuse )
+  irradiance = mix( vec3( dot( irradiance, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 1.04, 1.0, 0.96 ), irradiance, 0.5 );
+  #endif
+  ` + THREE.ShaderChunk.lights_fragment_end + /* glsl */ `
   float gSky = uSkyLight * mix( 0.05, 1.0, gOpen );
   reflectedLight.indirectDiffuse *= gSky;
   reflectedLight.indirectSpecular *= gSky;

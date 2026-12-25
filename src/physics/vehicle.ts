@@ -55,6 +55,9 @@ export class Vehicle {
   gripScale = 1;
   powerCut = 1;
 
+  /** Middle of the bodywork behind the centre of mass, metres. */
+  readonly bodyMid: number;
+
   private steerInput = 0;
   private inertia: { x: number; y: number; z: number };
   private shapeCache = SURFACES.map((s) => ({ c: 0, b: 0, s }));
@@ -81,13 +84,15 @@ export class Vehicle {
       z: k * (width * width + height * height) * 1.15,
     };
     this.body.setAdditionalMassProperties(mass, { x: 0, y: 0, z: 0 }, this.inertia, { x: 0, y: 0, z: 0, w: 1 }, true);
+    // Middle of the bodywork relative to the centre of mass.
+    const mid = (this.bodyMid = spec.wheelbase * spec.weightFront + (length - spec.wheelbase - spec.overhang) - length / 2);
     const floor = spec.clearance + 0.12;
     const waist = spec.clearance + (height - spec.clearance) * 0.62;
     const r = 0.1;
     const lower = R.ColliderDesc.roundCuboid(width / 2 - r, (waist - floor) / 2 - r, length / 2 - r, r)
-      .setTranslation(0, (waist + floor) / 2 - cgHeight, 0);
+      .setTranslation(0, (waist + floor) / 2 - cgHeight, mid);
     const cabin = R.ColliderDesc.roundCuboid(width * 0.36 - r, (height - waist) / 2 + 0.05 - r * 0.5, length * 0.22 - r, r)
-      .setTranslation(0, (height + waist) / 2 - cgHeight - 0.05, length * 0.05);
+      .setTranslation(0, (height + waist) / 2 - cgHeight - 0.05, mid + length * 0.05);
     for (const c of [lower, cabin]) {
       c.setDensity(0).setFriction(0.18).setRestitution(0.12).setCollisionGroups(collisionGroups);
       world.createCollider(c, this.body);
@@ -553,7 +558,7 @@ export class Vehicle {
       const top = i >= 8;
       const mid = i >= 4 && i < 8;
       const lx = (i & 1 ? 1 : -1) * (top ? s.width * 0.34 : hx);
-      const lz = (i & 2 ? 1 : -1) * (top ? s.length * 0.17 : hz) + (top ? s.length * 0.05 : 0);
+      const lz = (i & 2 ? 1 : -1) * (top ? s.length * 0.17 : hz) + (top ? s.length * 0.05 : 0) + this.bodyMid;
       const ly = top ? hi : mid ? (lo + hi) * 0.5 + 0.1 : lo + 0.03;
       const ox = r.rx * lx + r.ux * ly + r.bx * lz, oy = r.ry * lx + r.uy * ly + r.by * lz, oz = r.rz * lx + r.uz * ly + r.bz * lz;
       const px = p.x + ox, py = p.y + oy, pz = p.z + oz;
