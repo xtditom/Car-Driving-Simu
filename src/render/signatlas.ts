@@ -1,0 +1,61 @@
+import * as THREE from 'three';
+import { ATLAS, SIGNS } from '../data/signs';
+
+const TEAL = '#0f4c4a', WHITE = '#f3f1e7', YELLOW = '#f7b500', RED = '#d93a26', INK = '#15191c';
+type C = CanvasRenderingContext2D;
+
+/** Paints every sign, hoarding and shopfront in the county once. */
+export async function signAtlas(aniso: number, scale = 1): Promise<THREE.CanvasTexture> {
+  try { await Promise.all([document.fonts.load('700 40px "Overpass Variable"'), document.fonts.load('italic 700 40px "Barlow Condensed"'), document.fonts.load('700 40px "Barlow Condensed"')]); } catch { /* fall back to system fonts */ }
+  const cv = document.createElement('canvas'); cv.width = cv.height = ATLAS * scale;
+  const g = cv.getContext('2d')!; g.scale(scale, scale);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, ATLAS, ATLAS);
+  const cell = (id: string, bg: string, draw: (w: number, h: number) => void) => { const c = SIGNS[id]; if (!c) return; g.save(); g.beginPath(); g.rect(c[0], c[1], c[2], c[3]); g.clip(); g.translate(c[0], c[1]); g.fillStyle = bg; g.fillRect(0, 0, c[2], c[3]); draw(c[2], c[3]); g.restore(); };
+  const text = (s: string, x: number, y: number, px: number, col: string, font = '700', fam = '"Overpass Variable", sans-serif', align: CanvasTextAlign = 'center', max = 1e4) => { g.font = `${font} ${px}px ${fam}`; g.fillStyle = col; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(s, x, y + px * 0.04, max); };
+  const NUM = '"Barlow Condensed", "Arial Narrow", sans-serif';
+  const key = (w: number, h: number, col = WHITE, m = 9, r = 16) => { g.strokeStyle = col; g.lineWidth = 5; g.beginPath(); g.roundRect(m, m, w - m * 2, h - m * 2, r); g.stroke(); };
+  const arrow = (x: number, y: number, a: number, s: number, col = WHITE) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.62, -s * 0.2); g.lineTo(s * 0.2, -s * 0.2); g.lineTo(s * 0.2, s); g.lineTo(-s * 0.2, s); g.lineTo(-s * 0.2, -s * 0.2); g.lineTo(-s * 0.62, -s * 0.2); g.closePath(); g.fill(); g.restore(); };
+
+  const dir = (id: string, a: string, b: string, no: string) => cell(id, TEAL, (w, h) => { key(w, h); text(a, 40, 84, 60, WHITE, '700', undefined, 'left', 380); text(b, 40, 158, 40, WHITE, '600', undefined, 'left', 380); arrow(w - 62, 92, 0, 44); g.fillStyle = YELLOW; g.beginPath(); g.roundRect(40, 192, 74, 38, 8); g.fill(); text(no, 77, 212, 32, INK, '700', NUM); });
+  dir('to_port', 'Port Merrow', 'Town centre, Pier', 'M1'); dir('to_dock', 'Kettle Dock', 'Lorries keep left', 'M1'); dir('to_bridge', 'Gannet Bridge', 'Blackstone Tunnel', 'M1'); dir('to_harrow', 'Harrow Pass', 'Check your brakes', 'M4');
+  dir('to_ember', 'Ember Flats', 'Next fuel 9 km', 'M2'); dir('to_ring', 'Merrow Ring', 'Circuit, Paddock', 'M2'); dir('to_dunmere', 'Dunmere', 'Deer for 6 km', 'B17');
+  cell('diner', '#2a0f0d', (w, h) => { g.shadowColor = '#ff7a4a'; g.shadowBlur = 22; text('Ember Diner', w / 2, h * 0.44, 92, '#ffd9b0', 'italic 700', NUM); g.shadowColor = '#3fd8d0'; text('open all night', w / 2, h * 0.78, 44, '#9ff3ee', '700', NUM); g.shadowBlur = 0; });
+
+  const ad = (id: string, bg: string, big: string, small: string, col: string, art: (w: number, h: number) => void) => cell(id, bg, (w, h) => { art(w, h); text(big, 28, h * 0.36, 62, col, 'italic 700', NUM, 'left', w * 0.62); text(small, 30, h * 0.72, 27, col, '600', undefined, 'left', w * 0.6); });
+  const car = (x: number, y: number, s: number, body: string) => { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = body; g.beginPath(); g.moveTo(-70, 10); g.quadraticCurveTo(-70, -12, -46, -14); g.quadraticCurveTo(-26, -38, 4, -38); g.quadraticCurveTo(34, -36, 46, -14); g.quadraticCurveTo(72, -10, 72, 10); g.closePath(); g.fill(); g.fillStyle = '#bfe3e0'; g.beginPath(); g.moveTo(-36, -14); g.quadraticCurveTo(-20, -32, 2, -32); g.quadraticCurveTo(26, -30, 36, -14); g.closePath(); g.fill(); g.fillStyle = INK; for (const k of [-40, 40]) { g.beginPath(); g.arc(k, 11, 14, 0, 7); g.fill(); } g.fillStyle = '#c9ccc8'; for (const k of [-40, 40]) { g.beginPath(); g.arc(k, 11, 7, 0, 7); g.fill(); } g.restore(); };
+  ad('ad_pellin', '#f0c33c', 'Small car. Big Sunday.', 'Pellin Pip', INK, (w, h) => { g.fillStyle = '#e2412e'; g.beginPath(); g.arc(w * 0.82, h * 0.55, 74, 0, 7); g.fill(); car(w * 0.82, h * 0.66, 1.15, '#fff6df'); });
+  ad('ad_calder', '#17222f', 'Leave before dawn', 'Calder Meridian', '#eadfc8', (w, h) => { const q = g.createLinearGradient(0, h, 0, 0); q.addColorStop(0, '#d9783f'); q.addColorStop(1, '#17222f'); g.fillStyle = q; g.fillRect(0, h * 0.4, w, h * 0.6); g.fillStyle = '#0c1219'; g.fillRect(0, h * 0.86, w, h); car(w * 0.8, h * 0.8, 1.2, '#571d24'); });
+  ad('ad_kettle', '#0d6470', 'Kettle Dock Tea', 'strong enough to tow', WHITE, (w, h) => { g.fillStyle = '#f3f1e7'; g.beginPath(); g.roundRect(w * 0.72, h * 0.34, 92, 82, 16); g.fill(); g.strokeStyle = '#f3f1e7'; g.lineWidth = 12; g.beginPath(); g.arc(w * 0.72 + 98, h * 0.55, 22, -1.4, 1.4); g.stroke(); g.lineWidth = 6; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(w * 0.72 + 20 + i * 26, h * 0.28); g.quadraticCurveTo(w * 0.72 + 34 + i * 26, h * 0.18, w * 0.72 + 20 + i * 26, h * 0.08); g.stroke(); } });
+  ad('ad_radio', '#e4573a', 'Radio Merrow 98.6', 'traffic, weather, old records', '#fff3dc', (w, h) => { g.strokeStyle = '#fff3dc'; g.lineWidth = 10; for (let i = 1; i < 5; i++) { g.beginPath(); g.arc(w * 0.93, h * 0.98, i * 38, Math.PI, Math.PI * 1.5); g.stroke(); } });
+  ad('ad_salt', '#efe6d2', 'How fast is fast?', 'Salt Mile speed trap', '#7a2a1a', (w, h) => { g.strokeStyle = '#7a2a1a'; g.lineWidth = 12; g.beginPath(); g.arc(w * 0.82, h * 0.72, 74, Math.PI, 0); g.stroke(); g.lineWidth = 9; g.beginPath(); g.moveTo(w * 0.82, h * 0.72); g.lineTo(w * 0.82 + 52, h * 0.72 - 36); g.stroke(); });
+  ad('ad_ring', '#15191c', 'Race day at the Ring', 'bring earplugs', YELLOW, (w, h) => { for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) { g.fillStyle = WHITE; g.fillRect(w * 0.7 + i * 26, j * 26, 26, 26); } void h; });
+  ad('ad_ottavia', '#9c1420', 'Ottavia Falce', 'not for the school run', '#ffe9d6', (w, h) => { car(w * 0.8, h * 0.72, 1.25, '#f7b500'); });
+  ad('ad_pier', '#1d3f73', 'Merrow Pier', 'one wheel, no steering', '#ffe08a', (w, h) => { g.strokeStyle = '#ffe08a'; g.lineWidth = 6; const x = w * 0.82, y = h * 0.52; g.beginPath(); g.arc(x, y, 78, 0, 7); g.stroke(); for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 78, y + Math.sin(a) * 78); g.stroke(); g.fillStyle = i % 2 ? '#e2412e' : '#f3f1e7'; g.beginPath(); g.arc(x + Math.cos(a) * 78, y + Math.sin(a) * 78, 9, 0, 7); g.fill(); } });
+
+  const shop = (id: string, s: string, bg: string, col: string, f = '700', fam?: string) => cell(id, bg, (w, h) => { text(s, w / 2, h / 2, 42, col, f, fam, 'center', w - 40); });
+  shop('shop_bakery', 'Crumb & Sons', '#6b2f1a', '#ffe9c4', 'italic 700', NUM); shop('shop_books', 'Second Chapter Books', '#123a35', '#f3f1e7'); shop('shop_garage', 'Lantern St Motors', '#1b1f23', YELLOW, '700', NUM); shop('shop_diner', 'The Blue Plate', '#1f4e8c', '#ffffff', 'italic 700', NUM);
+  shop('shop_records', 'Groove Yard Records', '#3a1746', '#ff9ad5', '700', NUM); shop('shop_hotel', 'Hotel Gannet', '#0f4c4a', '#f7d98a'); shop('shop_market', 'Foundry Market', '#28502a', '#f3f1e7'); shop('shop_cinema', 'Regal Picture House', '#7c1222', '#ffe08a', '700', NUM);
+  shop('shop_noodle', 'Tall Bowl Noodles', '#c93a1e', '#fff3dc', 'italic 700', NUM); shop('shop_tailor', 'Needle & Pike', '#22262a', '#d9d2bf'); shop('shop_bank', 'Merrow Mutual', '#24364f', '#f3f1e7'); shop('shop_cafe', 'Slow Drip Coffee', '#e9dfc9', '#4a2b18', '700');
+  shop('start', 'MERROW RING', TEAL, WHITE, 'italic 700', NUM); shop('go', 'START', TEAL, WHITE, 'italic 700', NUM); shop('finish', 'FINISH', INK, WHITE, 'italic 700', NUM); shop('ring_long', 'Merrow Ring', TEAL, WHITE); shop('pier', 'Merrow Pier', '#1d3f73', '#ffe08a', 'italic 700', NUM);
+  const wh = (id: string, s: string, bg: string, col: string) => cell(id, bg, (w, h) => text(s, w / 2, h / 2, 64, col, 'italic 700', NUM, 'center', w - 30)); wh('wh_tessel', 'TESSEL FREIGHT', '#e6e0cf', '#8a2a1c'); wh('wh_kettle', 'KETTLE DOCK CO.', '#0f4c4a', '#f3f1e7'); wh('wh_northsea', 'NORTHBOUND LINE', '#22364f', '#f7b500');
+  for (let i = 1; i <= 6; i++) cell(`pit${i}`, i % 2 ? TEAL : INK, (w, h) => text(String(i * 3 + 4), w / 2, h / 2, h * 0.86, i % 2 ? WHITE : YELLOW, '700', NUM));
+  cell('checker', '#ffffff', (w, h) => { g.fillStyle = INK; const q = h / 4; for (let i = 0; i < w / q; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect(i * q, j * q, q, q); });
+
+  for (const n of [40, 60, 80, 110]) cell(`limit${n}`, WHITE, (w) => { g.strokeStyle = RED; g.lineWidth = 24; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 14, 0, 7); g.stroke(); text(String(n), w / 2, w / 2, n > 99 ? 84 : 104, INK, '700', NUM); });
+  const curve = (id: string, m: number) => cell(id, YELLOW, (w) => { g.save(); g.translate(w / 2, w / 2); g.scale(m, 1); g.strokeStyle = INK; g.lineWidth = 17; g.lineCap = 'butt'; g.beginPath(); g.moveTo(-24, 58); g.lineTo(-24, 14); g.quadraticCurveTo(-24, -18, 12, -22); g.stroke(); g.fillStyle = INK; g.beginPath(); g.moveTo(6, -50); g.lineTo(46, -23); g.lineTo(6, 4); g.fill(); g.restore(); });
+  curve('curveR', 1); curve('curveL', -1);
+  const chev = (id: string, m: number) => cell(id, INK, (w) => { g.save(); g.translate(w / 2, 0); g.scale(m, 1); g.fillStyle = WHITE; for (const x of [-78, 2]) { g.beginPath(); g.moveTo(x, 18); g.lineTo(x + 34, 18); g.lineTo(x + 78, 96); g.lineTo(x + 34, 174); g.lineTo(x, 174); g.lineTo(x + 44, 96); g.closePath(); g.fill(); } g.restore(); });
+  chev('chevR', 1); chev('chevL', -1);
+  cell('stopsign', RED, (w) => { text('GIVE', w / 2, 72, 62, WHITE, '700', NUM); text('WAY', w / 2, 126, 62, WHITE, '700', NUM); g.strokeStyle = WHITE; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, w - 20); });
+  cell('parking', '#1c4f9c', (w) => text('P', w / 2, w / 2, 170, WHITE, '700'));
+  cell('clock', '#f5efdc', (w) => { g.strokeStyle = INK; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, w / 2, 84, 0, 7); g.stroke(); for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; g.lineWidth = i % 3 ? 5 : 10; g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * 62, w / 2 + Math.sin(a) * 62); g.lineTo(w / 2 + Math.cos(a) * 76, w / 2 + Math.sin(a) * 76); g.stroke(); } g.lineCap = 'round'; g.lineWidth = 11; g.beginPath(); g.moveTo(w / 2, w / 2); g.lineTo(w / 2 + 34, w / 2 + 14); g.stroke(); g.lineWidth = 7; g.beginPath(); g.moveTo(w / 2, w / 2); g.lineTo(w / 2 - 22, w / 2 - 56); g.stroke(); });
+  const neon = (id: string, s: string, col: string, extra?: () => void) => cell(id, '#0b0d10', (w) => { g.shadowColor = col; g.shadowBlur = 24; g.strokeStyle = col; g.lineWidth = 7; g.beginPath(); g.roundRect(16, 16, w - 32, w - 32, 28); g.stroke(); text(s, w / 2, w / 2, s.length > 4 ? 54 : 80, col, 'italic 700', NUM); extra?.(); g.shadowBlur = 0; });
+  neon('neon_bar', 'BAR', '#ff5a78'); neon('neon_open', 'OPEN', '#54e0c7'); neon('neon_motel', 'ROOMS', '#ffc04d'); neon('neon_arcade', 'PLAY', '#8f8bff');
+  cell('ring_logo', TEAL, (w) => { g.strokeStyle = WHITE; g.lineWidth = 16; g.beginPath(); g.moveTo(50, 130); g.bezierCurveTo(20, 40, 90, 30, 100, 80); g.bezierCurveTo(110, 130, 170, 90, 150, 60); g.bezierCurveTo(190, 150, 90, 170, 50, 130); g.stroke(); });
+  cell('ember_stop', '#e2412e', (w) => { text('EMBER', w / 2, 66, 60, '#fff3dc', 'italic 700', NUM); text('STOP', w / 2, 122, 60, '#fff3dc', 'italic 700', NUM); text('fuel  food', w / 2, 166, 26, '#fff3dc', '600'); });
+  for (const n of [50, 100, 150]) cell(`brake${n}`, WHITE, (w) => { text(String(n), w / 2, w / 2, 104, INK, '700', NUM); g.fillStyle = RED; g.fillRect(0, 0, w, 22); g.fillRect(0, w - 22, w, 22); });
+  cell('tower_ring', '#e9e6db', (w, h) => text('Merrow Ring', w / 2, h / 2, 76, TEAL, 'italic 700', NUM)); cell('tower_ember', '#e9e6db', (w, h) => text('Ember Flats', w / 2, h / 2, 76, '#a33a22', 'italic 700', NUM));
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  return t;
+}
+export type { C };

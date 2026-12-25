@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Merrow Run</title>
+  <meta name="theme-color" content="#15191c">
+  <meta name="description" content="Open-road driving around Merrow County.">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <!-- Enough to paint the loading screen before any other file is here. style.css takes over from this. -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #15191c; color: #f3f1e7; }
+    .loader .lane i { animation: paint 1.6s linear infinite; }
+    .loader.game .lane i { animation: none; }
+    @keyframes paint { 0%, 34% { background: #f7b500; } 50%, 100% { background: #2c3338; } }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="ui">
+    <div class="loader">
+      <div class="wordmark" role="img" aria-label="Merrow Run"><span>Merrow</span><span>Run</span></div>
+      <div class="lane"></div>
+      <p role="status">Fetching the county</p>
+      <noscript>Merrow Run needs JavaScript.</noscript>
+    </div>
+  </div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
