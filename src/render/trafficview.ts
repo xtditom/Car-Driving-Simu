@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { fleetModel, PAINT_TAG, type FleetModel } from '../carmodel/fleet';
 import { TRAFFIC_MODELS, type TrafficCar } from '../game/traffic';
+import { carDistance } from '../core/math';
 import { G, hook, inject } from './globals';
 
 const CAP = 64;
@@ -49,6 +50,7 @@ export class TrafficView {
     for (const c of cars) {
       const dx = c.x - cam.position.x, dy = c.y - cam.position.y, dz = c.z - cam.position.z, d = Math.hypot(dx, dy, dz);
       if (d > 480 * view || (d > 26 && dx * f.x + dy * f.y + dz * f.z < -8)) continue;
+      if (d < 9 && carDistance(cam.position.x, cam.position.y, cam.position.z, c.x, c.y + 0.6, c.z, c.heading, c.length, c.width) < 0.6) continue;
       const b = this.batches.get(c.model)?.[d < NEAR ? 0 : 1]; if (!b || b.mesh.count >= CAP) continue;
       const i = b.mesh.count++; this.q.setFromEuler(this.e.set(c.pitch, c.heading, 0, 'YXZ')); this.m.compose(this.p.set(c.x, c.y, c.z), this.q, this.one); b.mesh.setMatrixAt(i, this.m);
       this.c.set(c.color); b.state.setXYZW(i, c.spin % 6.28318, c.steer, c.parked ? 0 : lamps, c.brake && !c.parked ? 1 : 0); b.more.setXYZW(i, this.c.r, this.c.g, this.c.b, c.turn);

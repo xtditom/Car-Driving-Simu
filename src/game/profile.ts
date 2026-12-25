@@ -22,15 +22,20 @@ export interface ProfileData {
   medals: Record<string, Medal>;
   /** Best result per event: seconds, points or km/h. */
   best: Record<string, number>;
+  /** Times at the marks of the best run of each timed event. */
+  splits: Record<string, number[]>;
   unlockAll: boolean;
   odo: Odometer;
   /** Ways of teaching that were already shown. */
   seen: string[];
 }
 
-const blank = (): ProfileData => ({ v: VERSION, credits: START_CREDITS, car: 'pip', owned: ['pip'], setups: {}, bought: {}, medals: {}, best: {}, unlockAll: false, odo: { metres: 0, seconds: 0, topKmh: 0, bestDrift: 0, wins: 0, events: 0, airTime: 0 }, seen: [] });
+const blank = (): ProfileData => ({ v: VERSION, credits: START_CREDITS, car: 'pip', owned: ['pip'], setups: {}, bought: {}, medals: {}, best: {}, splits: {}, unlockAll: false, odo: { metres: 0, seconds: 0, topKmh: 0, bestDrift: 0, wins: 0, events: 0, airTime: 0 }, seen: [] });
 const num = (v: unknown, d: number, lo = 0, hi = 1e9) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d);
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+/** Takes parts off that were fitted while everything was free. */
+function onlyBought(d: ProfileData) { for (const [id, s] of Object.entries(d.setups)) for (const p of PARTS) s.parts[p.id] = Math.min(s.parts[p.id], d.bought[id]?.[p.id] ?? 0); }
 
 /** Rebuilds a profile from anything, keeping whatever still makes sense. */
 export function cleanProfile(raw: unknown): ProfileData {
@@ -42,6 +47,8 @@ export function cleanProfile(raw: unknown): ProfileData {
   for (const [id, b] of Object.entries(obj(r.bought))) if (known.has(id)) { const u = stockParts(), q = obj(b); for (const p of PARTS) u[p.id] = Math.round(num(q[p.id], 0, 0, 3)); d.bought[id] = u; }
   for (const [id, m] of Object.entries(obj(r.medals))) d.medals[id] = Math.round(num(m, 0, 0, 3)) as Medal;
   for (const [id, b] of Object.entries(obj(r.best))) if (typeof b === 'number' && Number.isFinite(b)) d.best[id] = b;
+  for (const [id, l] of Object.entries(obj(r.splits))) if (Array.isArray(l) && l.length < 40 && l.every((t) => typeof t === 'number' && Number.isFinite(t))) d.splits[id] = l as number[];
+  if (!d.unlockAll) onlyBought(d);
   const o = obj(r.odo); for (const k of Object.keys(d.odo) as (keyof Odometer)[]) d.odo[k] = num(o[k], 0, 0, 1e12);
   if (Array.isArray(r.seen)) d.seen = r.seen.filter((x): x is string => typeof x === 'string').slice(0, 50);
   if (typeof r.car === 'string' && known.has(r.car) && (d.unlockAll || d.owned.includes(r.car))) d.car = r.car;
@@ -69,6 +76,13 @@ export class Profile extends Emitter<{ change: null }> {
   owns(id: string) { return this.data.unlockAll || this.data.owned.includes(id); }
   setup(id: string): CarSetup { return (this.data.setups[id] ??= stockSetup(carById(id))); }
   boughtLevel(id: string, p: Part) { return this.data.unlockAll ? 3 : (this.data.bought[id]?.[p] ?? 0); }
+
+  /** The switch that opens everything. Turning it off gives nothing away. */
+  setUnlock(on: boolean) {
+    const d = this.data; d.unlockAll = on;
+    if (!on) { onlyBought(d); if (!d.owned.includes(d.car)) d.car = 'pip'; this.ratings.clear(); }
+    this.save();
+  }
 
   /** Buys a car. Returns false when it is too expensive. */
   buyCar(id: string): boolean {

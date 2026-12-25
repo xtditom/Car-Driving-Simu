@@ -33,7 +33,7 @@ export function applySettings(s: Settings, t: Targets, key: string) {
   if (is('fov')) t.drive.cam.baseFov = d.fov;
   if (is('shake')) t.drive.cam.shakeScale = d.shake / 100;
   if (any) t.drive.cam.mode = d.camera;
-  if (is('manual')) t.drive.auto = !d.manual;
+  if (is('manual')) { t.drive.auto = !d.manual; t.touch.manual = d.manual; }
   if (is('abs', 'tc', 'stability', 'steering', 'steerSpeed')) driverAids(s, t.drive);
   if (is('traffic')) { t.drive.traffic.count = (t.quality.traffic * d.traffic) / 100; }
   if (is('rumble')) t.input.rumble = d.rumble;

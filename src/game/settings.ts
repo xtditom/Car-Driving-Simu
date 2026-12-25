@@ -2,7 +2,7 @@ import { clamp } from '../core/math';
 import { Emitter } from '../core/events';
 import { QUALITY, type QualityName } from '../data/quality';
 import type { CameraMode } from '../view/camera';
-import { DEFAULT_BINDINGS, type Action, type Bindings } from './input';
+import { BROWSER_KEY, DEFAULT_BINDINGS, type Action, type Bindings } from './input';
 import type { Weather } from '../data/weather';
 import { store } from './store';
 
@@ -52,11 +52,11 @@ export function cleanSettings(raw: unknown): SettingsData {
   const pct = (k: 'renderScale' | 'view' | 'brightness' | 'master' | 'engine' | 'effects' | 'ambience' | 'music' | 'fov' | 'shake' | 'steering' | 'traffic' | 'steerSpeed', a: number, b: number) => { const v = r[k]; if (typeof v === 'number' && Number.isFinite(v)) d[k] = clamp(v, a, b); };
   const bool = (k: 'dynamicScale' | 'motionBlur' | 'abs' | 'tc' | 'stability' | 'manual' | 'rumble' | 'clock') => { if (typeof r[k] === 'boolean') d[k] = r[k]; };
   const pick = <K extends keyof SettingsData>(k: K, list: readonly SettingsData[K][]) => { if (list.includes(r[k] as SettingsData[K])) d[k] = r[k] as SettingsData[K]; };
-  pct('renderScale', 50, 100); pct('view', 50, 150); pct('brightness', 60, 150); pct('master', 0, 100); pct('engine', 0, 100); pct('effects', 0, 100); pct('ambience', 0, 100); pct('music', 0, 100); pct('fov', 48, 85); pct('shake', 0, 100); pct('steering', 0, 100); pct('traffic', 0, 150); pct('steerSpeed', 60, 150);
+  pct('renderScale', 50, 100); pct('view', 50, 150); pct('brightness', 60, 150); pct('master', 0, 100); pct('engine', 0, 100); pct('effects', 0, 100); pct('ambience', 0, 100); pct('music', 0, 100); pct('fov', 48, 85); pct('shake', 0, 100); pct('steering', 0, 100); pct('traffic', 0, 150); pct('steerSpeed', 50, 150);
   bool('dynamicScale'); bool('motionBlur'); bool('abs'); bool('tc'); bool('stability'); bool('manual'); bool('rumble'); bool('clock'); pick('weather', ['changing', 'clear', 'overcast', 'rain', 'fog']);
   pick('quality', ['auto', ...(Object.keys(QUALITY) as QualityName[])]); pick('shadows', ['preset', 'off', 'low', 'high']); pick('units', ['kmh', 'mph']); pick('camera', ['near', 'far', 'hood', 'cockpit']); pick('difficulty', ['easy', 'normal', 'hard']); pick('touch', ['buttons', 'wheel', 'tilt']);
   const b = r.bindings as Record<string, unknown> | undefined;
-  if (b && typeof b === 'object') for (const a of Object.keys(d.bindings) as Action[]) { const v = b[a]; if (Array.isArray(v)) d.bindings[a] = v.filter((x): x is string => typeof x === 'string' && x.length < 30).slice(0, 3); }
+  if (b && typeof b === 'object') for (const a of Object.keys(d.bindings) as Action[]) { const v = b[a]; if (Array.isArray(v)) d.bindings[a] = v.filter((x): x is string => typeof x === 'string' && x.length < 30 && !BROWSER_KEY.test(x)).slice(0, 3); }
   return d;
 }
 

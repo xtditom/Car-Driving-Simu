@@ -6,7 +6,7 @@ export type Action =
 
 export const ACTION_LABEL: Record<Action, string> = {
   throttle: 'Accelerate', brake: 'Brake / reverse', left: 'Steer left', right: 'Steer right', handbrake: 'Handbrake', shiftUp: 'Shift up', shiftDown: 'Shift down',
-  reset: 'Reset car', camera: 'Change camera', lookBack: 'Look back', horn: 'Horn', lights: 'Headlights', interact: 'Start event here', map: 'Map', photo: 'Photo mode', pause: 'Pause',
+  reset: 'Reset car', camera: 'Change camera', lookBack: 'Look back', horn: 'Horn', lights: 'Headlights', interact: 'Look at the event here', map: 'Map', photo: 'Photo mode', pause: 'Pause',
 };
 export type Bindings = Record<Action, string[]>;
 export const DEFAULT_BINDINGS: Bindings = {
@@ -18,6 +18,9 @@ const PAD: Partial<Record<Action, number>> = { handbrake: 0, reset: 3, camera: 2
 
 export const keyName = (c: string) =>
   c.replace(/^Key|^Digit/, '').replace(/^Arrow(.*)$/, (_, d: string) => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' })[d] ?? d).replace('Escape', 'Esc').replace('ShiftLeft', 'L Shift').replace('ShiftRight', 'R Shift').replace('ControlLeft', 'L Ctrl').replace('Numpad', 'Num ');
+
+/** Keys that would trigger browser commands together with others, such as closing the tab. */
+export const BROWSER_KEY = /^(Control|Alt|Meta|OS)/;
 
 export type Device = 'keys' | 'pad' | 'touch';
 
@@ -31,6 +34,8 @@ export class Input {
   readonly drag = { x: 0, y: 0, wheel: 0 };
   /** While a dialog wants the next key. */
   capture: ((code: string) => void) | null = null;
+  /** Called when the dialog gets a key that cannot be used. */
+  onRefused: (() => void) | null = null;
   /** False while a menu has the keyboard. */
   driving = false;
   rumble = true;
@@ -49,7 +54,7 @@ export class Input {
     const on = <K extends keyof WindowEventMap>(t: EventTarget, k: K, f: (e: WindowEventMap[K]) => void, o?: AddEventListenerOptions) => { t.addEventListener(k, f as EventListener, o); this.off.push(() => t.removeEventListener(k, f as EventListener, o)); };
     on(window, 'keydown', (e) => {
       this.onGesture?.();
-      if (this.capture) { e.preventDefault(); const f = this.capture; this.capture = null; f(e.code); return; }
+      if (this.capture) { e.preventDefault(); if (BROWSER_KEY.test(e.code)) { this.onRefused?.(); return; } const f = this.capture; this.capture = null; f(e.code); return; }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const typing = e.target instanceof HTMLInputElement && e.target.type === 'text';
       if (typing) return;

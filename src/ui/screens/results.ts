@@ -28,6 +28,7 @@ export class Results implements Screen {
       a.record && a.before !== null ? h('p.good-news', d.out.ghostSaved ? 'New best. Your ghost was replaced by this run.' : 'New best.') : d.out.ghostSaved ? h('p.good-news', 'This run is now your ghost.') : null,
       e.rivals ? h('ol.standings', ...r.standings.map((q, i) => h('li' + (q.me ? '.me' : ''), h('b.num', String(i + 1)), h('span', h('strong', q.name), h('small', q.car)), h('em.num', i === 0 && q.time !== null ? fmtTime(q.time) : `+${Math.max(0, q.gap).toFixed(2)}`)))) : null,
       r.laps.length > 1 ? h('section.block', h('h3', 'Laps'), h('ol.laps', ...r.laps.map((t, i) => h('li' + (t === Math.min(...r.laps) ? '.best' : ''), `Lap ${i + 1}`, h('b.num', fmtTime(t)))))) : null,
+      r.laps.length < 2 && r.splits.length ? h('section.block', h('h3', 'Splits'), h('ol.laps.splits', ...r.splits.map((q, i) => h('li', `Split ${i + 1}`, h('b.num', fmtTime(q.time)), h('em.num' + (q.delta === null ? '' : q.delta < 0 ? '.good' : '.bad'), q.delta === null ? '' : `${q.delta < 0 ? '−' : '+'}${Math.abs(q.delta).toFixed(2)}`))))) : null,
       h('div.act', h('button.btn.wide', { 'data-first': '', onclick: () => d.next() }, 'Continue'), h('div.pair', h('button.btn.quiet', { onclick: () => d.again() }, 'Run it again'), h('button.btn.quiet', { onclick: () => d.watch() }, 'Watch replay'))))));
   }
   back() { this.d.next(); }

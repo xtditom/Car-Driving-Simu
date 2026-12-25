@@ -1,5 +1,5 @@
 import type { Drive } from '../../game/drive';
-import type { Input } from '../../game/input';
+import { keyName, type Input } from '../../game/input';
 import type { Stage } from '../../render/stage';
 import { PhotoCam } from '../../view/photocam';
 import { h } from '../dom';
@@ -18,13 +18,15 @@ export class Photo implements Screen {
   private cam: PhotoCam;
   private saved;
   private lens = 0;
-  private msg = h('p.hint', 'Drag to look around, scroll or pinch to move in. The drive keys move the camera, Q and E raise it.');
+  private msg = h('p.hint');
   private strip: HTMLElement;
 
   constructor(private d: PhotoDeps) {
     const s = d.stage, g = s.pipeline.grade;
     this.saved = { grade: { ...g, tint: g.tint.clone(), shadow: g.shadow.clone() }, time: s.sky.time, bright: s.brightness };
     this.cam = new PhotoCam(s.camera, d.drive.ground, d.drive.clear); this.cam.begin(d.drive.player.pos);
+    const b = d.input.bindings, k = (a: 'throttle' | 'left' | 'brake' | 'right' | 'shiftUp' | 'shiftDown') => keyName(b[a][0] ?? '–');
+    this.msg.textContent = d.input.device === 'touch' ? 'Drag to look around, pinch to move in.' : d.input.device === 'pad' ? 'Right stick looks around, left stick and triggers move, bumpers lower and raise.' : `Drag to look around, scroll to move in. ${k('throttle')} ${k('left')} ${k('brake')} ${k('right')} move the camera, ${k('shiftUp')} raises it and ${k('shiftDown')} lowers it.`;
     this.strip = h('div.photo-strip',
       slider('Lens', { min: 12, max: 75, value: Math.round(this.cam.fov), text: (v) => `${Math.round(18 / Math.tan((v * Math.PI) / 360) / 1.5)} mm` }, (v) => { this.cam.fov = v; }),
       slider('Blur', { min: 0, max: 100, step: 5, value: 0, text: (v) => (v ? `${v}%` : 'Off') }, (v) => { this.lens = v / 100; }),

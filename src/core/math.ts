@@ -61,3 +61,9 @@ export function smoothCurve(points: readonly (readonly [number, number])[], x: n
   const t = (x - x1) / h, t2 = t * t, t3 = t2 * t;
   return (2 * t3 - 3 * t2 + 1) * y1 + (t3 - 2 * t2 + t) * h * m1 + (-2 * t3 + 3 * t2) * y2 + (t3 - t2) * h * m2;
 }
+
+/** Distance in metres from a point to a car-sized box that stands at x, z with this heading. 0 inside. */
+export function carDistance(px: number, py: number, pz: number, x: number, y: number, z: number, heading: number, length: number, width: number): number {
+  const dx = px - x, dz = pz - z, s = Math.sin(heading), c = Math.cos(heading);
+  return Math.hypot(Math.max(0, Math.abs(dx * s + dz * c) - length / 2), Math.max(0, Math.abs(dx * c - dz * s) - width / 2), Math.max(0, Math.abs(py - y) - 0.9));
+}

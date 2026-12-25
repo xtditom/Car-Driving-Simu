@@ -19,8 +19,8 @@ import { buildRoute, finishAt, sampleS, Tracker, type Route } from './route';
 import type { Difficulty } from './settings';
 
 export interface Standing { name: string; car: string; me: boolean; time: number | null; gap: number; }
-export interface SessionResult { place: number; field: number; /** Seconds, points or km/h. */ value: number; laps: number[]; standings: Standing[]; ghost: GhostRun | null; }
-export interface SessionOptions { difficulty: Difficulty; rating: number; setup: CarSetup; spec: PhysicsSpec; power: number; figures: Figures; ghost: GhostRun | null; best: number | null; atlas: THREE.Texture; mph: boolean; traffic?: boolean; }
+export interface SessionResult { place: number; field: number; /** Seconds, points or km/h. */ value: number; laps: number[]; /** Times at the marks, and how far off the best run they were. */ splits: { time: number; delta: number | null }[]; standings: Standing[]; ghost: GhostRun | null; }
+export interface SessionOptions { difficulty: Difficulty; rating: number; setup: CarSetup; spec: PhysicsSpec; power: number; figures: Figures; ghost: GhostRun | null; best: number | null; /** Mark times of the best run. */ splits: number[] | null; atlas: THREE.Texture; mph: boolean; traffic?: boolean; }
 
 interface Entry { actor: CarActor; name: string; driver: Driver | null; done: number | null; progress: number; }
 
@@ -43,6 +43,10 @@ export class Session implements Mode {
   private lapStart = 0;
   private laps: number[] = [];
   private marks: RouteMarks;
+  /** Progress at which a split is taken, and the splits so far. */
+  private gates: number[] = [];
+  private splits: SessionResult['splits'] = [];
+  private splitText = ''; private splitGood = ''; private splitT = 0;
   private player: Rival;
   private finish: number;
   private count = 4;
@@ -90,6 +94,7 @@ export class Session implements Mode {
     for (const q of this.entries) { const p = q.actor.vehicle.pose; this.track.find(p.x, p.z, p.y); q.progress = this.track.s - (e.loop ? r.length : 0); }
     this.track.find(d.player.vehicle.pose.x, d.player.vehicle.pose.z, d.player.vehicle.pose.y);
     const checks: number[] = [], gap = r.length / Math.max(2, Math.round(r.length / 380)); for (let s = gap; s < (e.trapAt ?? r.length - (r.loop ? 60 : 160)); s += gap) checks.push(s);
+    if (e.mode !== 'drift' && e.mode !== 'trap') this.gates = splitGates(r, e.laps, checks, this.finish);
     this.marks = new RouteMarks(r, o.atlas, { gate: e.legs[0]!.road !== 'ring', start: this.startLine, finish: this.finish, trap: e.trapAt, checks }); d.d.stage.scene.add(this.marks.group);
     this.film = new Film(this.entries.map((q) => q.actor));
     this.buildHud();
@@ -129,6 +134,8 @@ export class Session implements Mode {
     const me = this.player; me.s = this.track.s; me.u = this.track.u; me.speed = v.speed; me.lap = this.lap;
     this.me.progress = Math.max(this.me.done === null ? -1e9 : this.me.progress, this.lap * r.length + this.track.s);
 
+    while (this.state === 'run' && this.splits.length < this.gates.length && this.me.progress >= this.gates[this.splits.length]!) this.split();
+
     const racers: Rival[] = [me];
     for (const q of this.entries) if (q.driver) racers.push(q.driver);
     for (const q of this.entries) {
@@ -155,6 +162,13 @@ export class Session implements Mode {
     if (this.lap > this.laps.length && this.lap >= 1) { this.laps.push(this.time - this.lapStart); this.lapStart = this.time; if (this.lap < this.e.laps) this.d.d.hud.toast(`Lap ${this.lap}: ${fmtTime(this.laps.at(-1)!)}`); }
   }
 
+  /** Takes the time at a mark and compares it with the ghost or the best run. */
+  private split() {
+    const i = this.splits.length, best = this.ghost ? this.ghost.timeAt(this.gates[i]!) : this.o.splits?.length === this.gates.length ? this.o.splits[i]! : null, delta = best === null ? null : this.time - best;
+    this.splits.push({ time: this.time, delta });
+    this.splitText = `Split ${i + 1}  ${fmtTime(this.time)}${delta === null ? '' : `  ${signed(delta)}`}`; this.splitGood = delta === null ? '' : delta < 0 ? 'good' : 'bad'; this.splitT = 3.6;
+  }
+
   /** Puts a lost rival back when nobody is in the way. */
   private rescue(q: Entry, racers: Rival[]) {
     const r = this.route, i = q.driver!.track.i, x = r.x[i]!, z = r.z[i]!;
@@ -177,7 +191,7 @@ export class Session implements Mode {
     const rank = this.ranking(), place = rank.indexOf(this.me) + 1;
     const value = e.mode === 'drift' ? this.drift!.total : e.mode === 'trap' ? this.trapSpeed : t;
     this.result = {
-      place, field: rank.length, value, laps: this.laps,
+      place, field: rank.length, value, laps: this.laps, splits: this.splits,
       // Those still on the road get the time they are heading for.
       standings: rank.map((q) => ({ name: q.name, car: q.actor.def.model, me: q === this.me, time: q.done ?? null, gap: (q.done ?? t * (this.finish / Math.max(this.finish * 0.3, q.progress))) - (rank[0]!.done ?? t) })),
       ghost: e.mode === 'trial' ? this.recorder.finish(this.d.player.def.id, structuredClone(this.o.setup.style), t) : null,
@@ -217,7 +231,7 @@ export class Session implements Mode {
     }
     const cars = this.entries.map((q) => { const v = q.actor.vehicle.body.linvel(); return { x: q.actor.pos.x, z: q.actor.pos.z, vx: v.x, vz: v.z }; });
     if (this.marks.update(dt, cars)) this.d.d.audio.impact(1.6);
-    this.flash = Math.max(0, this.flash - dt * 1.8);
+    this.flash = Math.max(0, this.flash - dt * 1.8); this.splitT -= dt;
     hud.wrong.classList.toggle('in', this.wrong > 1 && this.state === 'run');
     if (this.away > 2.5 && this.state === 'run') { this.away = -4; hud.toast('Off the route. Reset puts you back.', 3.4); }
 
@@ -229,7 +243,7 @@ export class Session implements Mode {
     if (this.state === 'run' || this.state === 'grid') {
       if (this.e.mode !== 'drift' && this.e.mode !== 'trap') {
         const prog = this.me.progress, delta = this.ghost && this.state === 'run' && prog > 30 ? this.time - this.ghost.timeAt(prog) : null, last = this.laps.length && this.e.laps > 1 ? `Best lap ${fmtTime(Math.min(...this.laps))}` : this.o.best !== null ? `Best ${fmtTime(this.o.best)}` : '';
-        set('time', fmtTime(t), delta === null ? last : `${delta < 0 ? '−' : '+'}${Math.abs(delta).toFixed(2)}`, delta === null ? '' : delta < 0 ? 'good' : 'bad');
+        if (this.splitT > 0) set('time', fmtTime(t), this.splitText, this.splitGood); else set('time', fmtTime(t), delta === null ? last : signed(delta), delta === null ? '' : delta < 0 ? 'good' : 'bad');
       }
       if (this.e.laps > 1) set('lap', `${clamp(this.lap + 1, 1, this.e.laps)}/${this.e.laps}`);
       if (this.e.mode === 'trap') set('spd', `${Math.max(0, Math.round(this.finish - this.track.s))} m`, this.o.best !== null ? `Best ${this.speedText(this.o.best)}` : '');
@@ -237,9 +251,11 @@ export class Session implements Mode {
     } else hud.drift.replaceChildren();
     if (this.e.rivals) {
       const o = this.ranking(), i = o.indexOf(this.me); set('pos', `${i + 1}/${o.length}`);
-      let far = 0;
+      let far = 0; const short = document.body.classList.contains('touching');
       hud.board.replaceChildren(...o.flatMap((q, n) => {
         const lead = o[0]!; far = Math.max(far, q.done !== null && lead.done !== null ? q.done - lead.done : (lead.progress - q.progress) / Math.max(12, q.actor.vehicle.speed));
+        // Thumbs cover the lower rows on a phone: the leader, you and your neighbours are enough.
+        if (short && n && Math.abs(n - i) > 1) return [];
         const me = q === this.me ? 'me' : '', c = (v: string) => h('span', { className: me }, v); return [c(String(n + 1)), c(q.name), c(this.time > 4 && n ? `+${far.toFixed(1)}` : '')];
       }));
     }
@@ -254,6 +270,16 @@ export class Session implements Mode {
     for (const q of this.entries) if (q !== this.me) { q.actor.dispose(); const i = this.d.others.indexOf(q.actor); if (i >= 0) this.d.others.splice(i, 1); }
     this.marks.dispose(); this.ghostCar?.dispose(); this.d.d.hud.clearRace();
   }
+}
+
+const signed = (d: number) => `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}`;
+
+/** Marks nearest to the quarters of a sprint, or the thirds of a lap plus the line itself. */
+export function splitGates(r: Pick<Route, 'loop' | 'length'>, laps: number, checks: readonly number[], finish: number): number[] {
+  const near = (s: number) => checks.reduce((a, b) => (Math.abs(b - s) < Math.abs(a - s) ? b : a), checks[0] ?? s), out = new Set<number>();
+  if (r.loop) for (let l = 0; l < laps; l++) { if (l) out.add(l * r.length); for (const k of [1 / 3, 2 / 3]) out.add(l * r.length + near(r.length * k)); }
+  else for (const k of [1, 2, 3]) out.add(near((finish * k) / 4));
+  return [...out].filter((s) => s > 0 && s < finish - 20).sort((a, b) => a - b);
 }
 
 /** See-through car with a bright outline. */

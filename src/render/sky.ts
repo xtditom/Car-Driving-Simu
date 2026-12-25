@@ -9,8 +9,8 @@ interface Key { e: number; zenith: number[]; horizon: number[]; glow: number[]; 
 
 /** Look of the sky by sun elevation in degrees. Colours are linear. */
 const KEYS: Key[] = [
-  { e: -18, zenith: [0.0035, 0.006, 0.016], horizon: [0.012, 0.018, 0.036], glow: [0, 0, 0], sun: [0.45, 0.6, 1], sunI: 0.16, env: 1.5, exposure: 1.9, night: 1 },
-  { e: -7, zenith: [0.012, 0.022, 0.06], horizon: [0.07, 0.07, 0.12], glow: [0.22, 0.08, 0.03], sun: [0.5, 0.55, 0.9], sunI: 0.14, env: 1.35, exposure: 1.7, night: 0.95 },
+  { e: -18, zenith: [0.0035, 0.006, 0.016], horizon: [0.012, 0.018, 0.036], glow: [0, 0, 0], sun: [0.45, 0.6, 1], sunI: 0.3, env: 2.1, exposure: 1.9, night: 1 },
+  { e: -7, zenith: [0.012, 0.022, 0.06], horizon: [0.07, 0.07, 0.12], glow: [0.22, 0.08, 0.03], sun: [0.5, 0.55, 0.9], sunI: 0.24, env: 1.7, exposure: 1.7, night: 0.95 },
   { e: -1, zenith: [0.045, 0.075, 0.19], horizon: [0.36, 0.25, 0.25], glow: [1.2, 0.42, 0.12], sun: [1, 0.42, 0.16], sunI: 0.5, env: 1.1, exposure: 1.35, night: 0.6 },
   { e: 5, zenith: [0.085, 0.16, 0.36], horizon: [0.52, 0.4, 0.34], glow: [1.35, 0.6, 0.22], sun: [1, 0.55, 0.24], sunI: 2.6, env: 1, exposure: 1.12, night: 0.12 },
   { e: 15, zenith: [0.09, 0.2, 0.48], horizon: [0.52, 0.55, 0.58], glow: [0.95, 0.6, 0.32], sun: [1, 0.74, 0.46], sunI: 4.3, env: 1, exposure: 1, night: 0 },
@@ -197,7 +197,7 @@ export class Sky {
     this.u.uStars.value = clamp01((-this.elevation - 3) / 8);
     this.u.uDisc.value = this.elevation > -2 ? 1 : 0;
     this.u.uFogAmount.value = f;
-    this.envIntensity = key.env * lerp(1, 1.1, over);
+    this.envIntensity = key.env * lerp(1, 1.1 + 0.55 * key.night, over);
     this.exposure = key.exposure * lerp(1, 1.12, over);
     G.uNight.value = clamp01(key.night + over * 0.12 + f * 0.1);
     G.uRain.value = r;

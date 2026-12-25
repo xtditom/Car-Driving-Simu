@@ -126,6 +126,11 @@ float gOpen = skyOpen( gWorld );
     L /= dl;
     vec3 f = uHeadDir;
     float along = dot( - L, f );
+    vec3 hn = v2w * geometryNormal, toP = wPos - uHeadPos;
+    // What the eye gets back from the road right around the car, so that its edges can be read in the dark.
+    float ahead = dot( toP, f ), aside = length( toP - f * ahead );
+    float spill = exp( - pow( max( ahead - 3.0, - ahead * 0.55 ) / 9.0, 2.0 ) - aside * aside / 42.0 ) * ( 0.1 + 0.9 * max( hn.y, 0.0 ) );
+    reflectedLight.directDiffuse += uHeadColor * 0.0092 * spill * diffuseColor.rgb;
     if ( along > 0.6 && dl < 160.0 ) {
       vec3 r = normalize( cross( f, vec3( 0.0, 1.0, 0.0 ) ) );
       float sx = dot( - L, r ) / along, sy = - L.y - f.y;
@@ -133,6 +138,8 @@ float gOpen = skyOpen( gWorld );
       float lobes = exp( - pow( ( abs( sx ) - 0.1 ) * 3.6, 2.0 ) ) + 0.3 * exp( - sx * sx * 5.0 );
       float cut = smoothstep( 0.075, - 0.01, sy ) * smoothstep( - 0.62, - 0.05, sy );
       float att = lobes * cut * smoothstep( 160.0, 40.0, dl ) / ( 1.0 + 0.004 * dl * dl );
+      // Grazing light on a rough road scatters far more than a flat surface would.
+      reflectedLight.directDiffuse += uHeadColor * att * 0.03 * smoothstep( 1.0, 7.0, dl ) * max( hn.y, 0.0 ) * diffuseColor.rgb;
       directLight.color = uHeadColor * att;
       directLight.direction = normalize( mat3( viewMatrix ) * L );
       directLight.visible = true;

@@ -28,9 +28,14 @@ export class Audio {
 
   get ready() { return !!this.ctx && this.ctx.state === 'running'; }
 
+  /** iPhones also know 'interrupted', after a call for example. */
+  private wake() { const c = this.ctx; if (c && c.state !== 'running' && c.state !== 'closed' && !document.hidden) void c.resume().catch(() => undefined); }
+  /** Silence while the tab is out of sight. */
+  sleep(on: boolean) { if (!on) this.wake(); else if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => undefined); }
+
   /** Call from a click, key or touch handler. */
   start() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return; }
+    if (this.ctx) { this.wake(); return; }
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
     let c: AudioContext;
@@ -58,11 +63,13 @@ export class Audio {
     if (!this.ctx) return;
     const t = this.ctx.currentTime, v = this.vol;
     rampTo(this.bus.master.gain, this.muted ? 0 : v.master * 0.9, t);
-    rampTo(this.bus.engine.gain, v.engine, t); rampTo(this.bus.effects.gain, v.effects, t);
-    rampTo(this.bus.music.gain, v.music * 1.15, t); rampTo(this.bus.ui.gain, v.effects, t); rampTo(this.bus.ambience.gain, v.ambience, t);
+    rampTo(this.bus.music.gain, v.music * 1.15, t); rampTo(this.bus.ui.gain, v.effects, t);
+    this.setPaused(this.paused);
   }
 
+  private paused = false;
   setPaused(p: boolean) {
+    this.paused = p;
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     rampTo(this.bus.engine.gain, p ? 0 : this.vol.engine, t, 0.08); rampTo(this.bus.effects.gain, p ? 0 : this.vol.effects, t, 0.08); rampTo(this.bus.ambience.gain, p ? this.vol.ambience * 0.3 : this.vol.ambience, t, 0.2);

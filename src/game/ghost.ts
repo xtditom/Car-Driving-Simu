@@ -1,4 +1,5 @@
-import type { Styling } from '../data/setup';
+import { CARS } from '../data/cars';
+import { cleanSetup, type Styling } from '../data/setup';
 import type { Vehicle } from '../physics/vehicle';
 import type { Route } from './route';
 import { Tracker } from './route';
@@ -30,11 +31,11 @@ export function saveGhost(id: string, g: GhostRun): boolean {
 export function loadGhost(id: string): GhostRun | null {
   try {
     const r = store.json(key(id)) as { v?: number; car?: string; style?: Styling; time?: number; data?: string } | null;
-    if (!r || r.v !== 1 || typeof r.data !== 'string' || typeof r.car !== 'string' || typeof r.time !== 'number' || !r.style) return null;
+    if (!r || r.v !== 1 || typeof r.data !== 'string' || typeof r.car !== 'string' || typeof r.time !== 'number' || !CARS.some((c) => c.id === r.car)) return null;
     const s = atob(r.data), b = new Uint8Array(s.length);
     for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
     if (b.length < 28 || b.length % 14) return null;
-    return { car: r.car, style: r.style, time: r.time, data: new Int16Array(b.buffer) };
+    return { car: r.car, style: cleanSetup(r.car, { style: r.style }).style, time: r.time, data: new Int16Array(b.buffer) };
   } catch { return null; }
 }
 export const dropGhost = (id: string) => store.remove(key(id));

@@ -5,7 +5,7 @@ import { h, svg } from './dom';
 export type SteerStyle = 'buttons' | 'wheel' | 'tilt';
 const icon = (d: string, extra = '') => svg(`viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${extra}`);
 const ICON = {
-  left: 'M15 5l-8 7 8 7', right: 'M9 5l8 7-8 7', pause: 'M8.5 5v14M15.5 5v14', camera: 'M3.5 8h4l1.6-2.6h5.8L16.5 8h4v10.6h-17ZM12 16a2.9 2.9 0 1 0 0-5.8 2.9 2.9 0 0 0 0 5.8Z', reset: 'M19 12a7 7 0 1 1-2.2-5.1M19 3.6v4h-4', map: 'M3.5 6.2 9 4l6 2.2L20.500 4v13.800L15 20l-6-2.200-5.500 2.200ZM9 4v13.800M15 6.200V20', hand: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 8v5M12 16v.1',
+  left: 'M15 5l-8 7 8 7', right: 'M9 5l8 7-8 7', pause: 'M8.5 5v14M15.5 5v14', camera: 'M3.5 8h4l1.6-2.6h5.8L16.5 8h4v10.6h-17ZM12 16a2.9 2.9 0 1 0 0-5.8 2.9 2.9 0 0 0 0 5.8Z', reset: 'M19 12a7 7 0 1 1-2.2-5.1M19 3.6v4h-4', map: 'M3.5 6.2 9 4l6 2.2L20.500 4v13.800L15 20l-6-2.200-5.500 2.200ZM9 4v13.800M15 6.200V20', up: 'M6 14.500l6-6 6 6', down: 'M6 9.500l6 6 6-6', hand: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 8v5M12 16v.1',
 };
 
 /** Thumb controls for phones. Several fingers at once; nothing scrolls or zooms. */
@@ -13,17 +13,23 @@ export class Touch {
   readonly el: HTMLElement;
   private style: SteerStyle = 'buttons';
   private steer = h('div.t-steer');
+  private shift: HTMLElement;
   private tiltOn = false;
   private tiltZero: number | null = null;
 
   constructor(private input: Input) {
     const pedal = (cls: string, key: 'throttle' | 'brake' | 'handbrake', kid: Node | string) => { const b = h(`div.t-pad.${cls}`, kid); this.hold(b, () => { input.touch[key] = 1; }, () => { input.touch[key] = 0; }); return b; };
-    const tap = (act: 'pause' | 'camera' | 'reset' | 'map', label: string) => h('button.t-tap', { 'aria-label': label, tabindex: '-1', onpointerdown: (e: Event) => { e.preventDefault(); input.useTouch(); input.push(act); } }, icon(ICON[act]));
-    this.el = h('div.touch.hidden', this.steer, h('div.t-pedals', pedal('hand', 'handbrake', icon(ICON.hand)), pedal('brake', 'brake', 'Brake'), pedal('gas', 'throttle', 'Go')), h('div.t-bar', tap('reset', 'Put car on the road'), tap('camera', 'Change camera'), tap('map', 'Map'), tap('pause', 'Pause')));
+    const tap = (act: 'pause' | 'camera' | 'reset' | 'map', label: string) => h('button.t-tap', { 'aria-label': label, 'data-a': act, tabindex: '-1', onpointerdown: (e: Event) => { e.preventDefault(); input.useTouch(); input.push(act); } }, icon(ICON[act]));
+    const gear = (act: 'shiftUp' | 'shiftDown', label: string) => { const b = h('button.t-pad', { 'aria-label': label, tabindex: '-1' }, icon(ICON[act === 'shiftUp' ? 'up' : 'down'])); this.hold(b, () => input.push(act), () => undefined); return b; };
+    this.shift = h('div.t-shift.hidden', gear('shiftDown', 'Shift down'), gear('shiftUp', 'Shift up'));
+    this.el = h('div.touch.hidden', this.steer, this.shift, h('div.t-pedals', pedal('hand', 'handbrake', icon(ICON.hand)), pedal('brake', 'brake', 'Brake'), pedal('gas', 'throttle', 'Go')), h('div.t-bar', tap('reset', 'Put car on the road'), tap('camera', 'Change camera'), tap('map', 'Map'), tap('pause', 'Pause')));
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
     this.setStyle('buttons');
   }
   show(on: boolean) { this.el.classList.toggle('hidden', !on); if (!on) Object.assign(this.input.touch, { steer: 0, throttle: 0, brake: 0, handbrake: 0 }); }
+
+  /** Shift buttons, for the manual gearbox. */
+  set manual(on: boolean) { this.shift.classList.toggle('hidden', !on); }
 
   private hold(b: HTMLElement, down: () => void, up: () => void) {
     const ids = new Set<number>(), off = (e: PointerEvent) => { if (ids.delete(e.pointerId) && !ids.size) { b.classList.remove('on'); up(); } };

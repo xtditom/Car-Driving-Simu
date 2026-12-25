@@ -50,7 +50,7 @@ export class SettingsScreen implements Screen {
   private driving() {
     const s = this.d.settings.data;
     return [
-      block('Gearbox', choices([{ id: false, name: 'Automatic' }, { id: true, name: 'Manual', sub: `${keyName(s.bindings.shiftDown[0] ?? '')} and ${keyName(s.bindings.shiftUp[0] ?? '')}` }], s.manual, this.set('manual'))),
+      block('Gearbox', choices([{ id: false, name: 'Automatic' }, { id: true, name: 'Manual', sub: this.d.touch && matchMedia('(pointer: coarse)').matches ? 'With two shift buttons' : `${keyName(s.bindings.shiftDown[0] ?? '')} and ${keyName(s.bindings.shiftUp[0] ?? '')}` }], s.manual, this.set('manual'))),
       block('Help', toggle('Anti-lock brakes', s.abs, this.set('abs')), toggle('Traction control', s.tc, this.set('tc'), 'Stops the driven wheels spinning'), toggle('Stability control', s.stability, this.set('stability'), 'Brakes single wheels before the car spins'), this.pct('Steering help', 'steering', 0, 100, 5, 'Raw', 'Catches slides for you'), this.pct('Steering speed on keys', 'steerSpeed', 50, 150)),
       block('Rivals', choices<SettingsData['difficulty']>([{ id: 'easy', name: 'Relaxed' }, { id: 'normal', name: 'Fair' }, { id: 'hard', name: 'Ruthless' }], s.difficulty, this.set('difficulty'), { cols: 3 })),
     ];
@@ -65,7 +65,7 @@ export class SettingsScreen implements Screen {
     ];
   }
 
-  private stopWaiting() { this.waiting = null; this.d.input.capture = null; }
+  private stopWaiting() { this.waiting = null; this.d.input.capture = this.d.input.onRefused = null; }
   private keys() {
     const s = this.d.settings.data, b = s.bindings, acts = Object.keys(ACTION_LABEL) as Action[];
     const row = (a: Action) => h('div.bind', h('span', ACTION_LABEL[a]), ...[0, 1].map((i) => {
@@ -74,15 +74,16 @@ export class SettingsScreen implements Screen {
     }));
     return [
       this.d.touch ? block('Touch', choices<SettingsData['touch']>([{ id: 'buttons', name: 'Arrows' }, { id: 'wheel', name: 'Slider' }, { id: 'tilt', name: 'Tilt' }], s.touch, this.set('touch'), { cols: 3 })) : null,
-      block('Keyboard', h('p.hint', 'Pick a slot, then press the new key. Escape cancels.'), h('div.binds', ...acts.map(row)), h('button.link', { onclick: () => { uiSound.play('ok'); this.stopWaiting(); this.d.settings.set('bindings', structuredClone(DEFAULT_BINDINGS)); this.draw(); } }, 'Back to standard keys')),
+      block('Keyboard', h('p.hint', 'Pick a slot, then press the new key. Escape cancels. Ctrl, Alt and the system key stay with the browser.'), h('div.binds', ...acts.map(row)), h('button.link', { onclick: () => { uiSound.play('ok'); this.stopWaiting(); this.d.settings.set('bindings', structuredClone(DEFAULT_BINDINGS)); this.draw(); } }, 'Back to standard keys')),
       block('Gamepad', h('p.hint', 'Right trigger drives, left trigger brakes, left stick steers. A handbrake, X camera, Y reset, bumpers shift, right on the cross starts events, Menu pauses.'), toggle('Rumble', s.rumble, this.set('rumble'))),
     ].filter((x): x is HTMLElement => !!x);
   }
   private slot = 0;
   private listen(a: Action, i: number) {
     uiSound.play('move'); this.waiting = a; this.slot = i; const top = this.panel.scrollTop; this.draw(); this.panel.scrollTop = top;
+    this.d.input.onRefused = () => { uiSound.play('deny'); const k = this.panel.querySelector('.keycap.wait'); if (k) k.textContent = 'Not that one'; };
     this.d.input.capture = (code) => {
-      this.waiting = null;
+      this.waiting = null; this.d.input.onRefused = null;
       const s = this.d.settings, b = structuredClone(s.data.bindings);
       if (code !== 'Escape') {
         // A key does one thing: it leaves the action that had it.
@@ -100,7 +101,8 @@ export class SettingsScreen implements Screen {
     const wipe = h('button.btn.quiet', { onclick: () => { if (!armed) { armed = true; wipe.textContent = 'Really delete all progress?'; uiSound.play('deny'); return; } p.wipe(); this.d.wiped(); uiSound.play('back'); this.draw(); } }, 'Delete progress');
     return [
       block('So far', h('div.facts', fact('Driven', s.data.units === 'mph' ? `${(o.metres / 1609.344).toFixed(1)} mi` : `${(o.metres / 1000).toFixed(1)} km`), fact('At the wheel', `${Math.floor(o.seconds / 3600)} h ${Math.floor((o.seconds % 3600) / 60)} min`), fact('Top speed', `${Math.round(s.speed(o.topKmh))} ${s.unit}`), fact('Events', String(o.events)), fact('Wins', String(o.wins)), fact('Best slide', Math.round(o.bestDrift).toLocaleString('en')))),
-      block('Everything unlocked', toggle('Unlock all cars and upgrades', p.data.unlockAll, (v) => { p.data.unlockAll = v; if (!v && !p.data.owned.includes(p.data.car)) p.data.car = 'pip'; p.save(); this.d.wiped(); }, 'For looking around. Your earned cars and credits stay as they are.')),
+      block('Everything unlocked', toggle('Unlock all cars and upgrades', p.data.unlockAll, (v) => { p.setUnlock(v); this.d.wiped(); }, 'For looking around. Your earned cars and credits stay as they are, and switching it off takes unpaid upgrades out again.')),
+      block('Settings', h('p.hint', 'Puts picture, sound, driving, controls and county back to how they came. Progress stays.'), h('button.btn.quiet', { onclick: () => { uiSound.play('ok'); s.reset(); this.draw(); } }, 'Reset all settings')),
       block('Start over', h('p.hint', 'Progress lives in this browser only. Deleting it cannot be undone.'), wipe),
     ];
   }

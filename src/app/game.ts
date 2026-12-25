@@ -72,13 +72,14 @@ export class Game {
     sky.time = e.time; sky.weather = e.weather; sky.wet = e.weather === 'rain' ? 1 : 0; sky.snap(); d.physics.ground.wetness = sky.wet;
     d.lampsAuto = true; d.external = false; d.paused = false;
     const p = this.playerSetup(), f = this.figuresFor(p);
-    const s = new Session(d, e, { difficulty: this.settings.data.difficulty, rating: this.profile.rating(p.id), setup: p.setup, spec: p.spec, power: p.power, figures: f, ghost: e.mode === 'trial' ? loadGhost(e.id) : null, best: this.profile.data.best[e.id] ?? null, atlas: this.atlas, mph: this.settings.data.units === 'mph' });
+    const s = new Session(d, e, { difficulty: this.settings.data.difficulty, rating: this.profile.rating(p.id), setup: p.setup, spec: p.spec, power: p.power, figures: f, ghost: e.mode === 'trial' ? loadGhost(e.id) : null, best: this.profile.data.best[e.id] ?? null, splits: this.profile.data.splits[e.id] ?? null, atlas: this.atlas, mph: this.settings.data.units === 'mph' });
     d.mode = s; this.session = s;
     const line = new Path2D(); for (let i = 0; i < s.route.n; i += 2) line.lineTo(s.route.x[i]!, s.route.z[i]!); if (s.route.loop) line.closePath();
     this.deps.hud.setRoute(line);
     s.onFinish = (r) => {
       const a = settle(this.profile, e, r.place, r.value, this.settings.data.difficulty);
       const saved = !!r.ghost && a.record && saveGhost(e.id, r.ghost);
+      if (a.record && r.splits.length) { this.profile.data.splits[e.id] = r.splits.map((q) => Math.round(q.time * 1000) / 1000); this.profile.save(); }
       this.onOutcome?.({ event: e, result: r, award: a, ghostSaved: saved });
     };
     this.view();

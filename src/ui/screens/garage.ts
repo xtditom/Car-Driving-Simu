@@ -210,7 +210,7 @@ export class Garage implements Screen {
     }
     // Leave the panels' share of the window out of the picture's centre.
     const w = this.el.clientWidth || 1, side = this.panel.parentElement!.getBoundingClientRect();
-    this.d.room.inset.right = side.width / w; this.d.room.inset.bottom = 0.1;
+    const below = side.width > w * 0.7; this.d.room.inset.right = below ? 0 : side.width / w; this.d.room.inset.bottom = below ? side.height / innerHeight : 0.1;
     this.d.room.update(dt, this.d.input.drag, this.d.input.look);
   }
 }

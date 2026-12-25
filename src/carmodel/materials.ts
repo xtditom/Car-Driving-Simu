@@ -25,15 +25,18 @@ export class CarMaterials {
   /** rgb and 1 when the owner chose a colour. */
   private caliper = { value: new THREE.Vector4() };
   private tint = { value: 0 };
+  /** Other people's cars dissolve when they come too close to the lens, 0 to 1. */
+  readonly fade = { value: 0 };
   readonly paint: THREE.MeshPhysicalMaterial;
   readonly trim: THREE.MeshStandardMaterial;
   readonly glass: THREE.MeshStandardMaterial;
 
   constructor(hero: boolean) {
     this.livery = new Livery(hero ? 512 : 256);
-    const u = { uDirt: this.dirt, uLamp: { value: this.lamps }, uRimColor: this.rimColor, uCaliper: this.caliper, uTint: this.tint };
+    const u = { uDirt: this.dirt, uLamp: { value: this.lamps }, uRimColor: this.rimColor, uCaliper: this.caliper, uTint: this.tint, uFade: this.fade };
+    const thin = (s: { fragmentShader: string }) => { if (hero) return; s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `if ( uFade > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < uFade ) discard;\n#include <map_fragment>`).replace('#include <common>', '#include <common>\nuniform float uFade;'); };
     this.paint = hook(new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.035, roughness: 0.4, metalness: 0.4 }), `paint${hero}`, (s) => {
-      Object.assign(s.uniforms, u, this.livery.u);
+      Object.assign(s.uniforms, u, this.livery.u); thin(s);
       inject(s, 'vertexShader', '#include <common>', 'varying vec3 vObj, vObjN;');
       inject(s, 'vertexShader', '#include <begin_vertex>', 'vObj = position; vObjN = normal;');
       inject(s, 'fragmentShader', '#include <common>', `varying vec3 vObj, vObjN; uniform float uDirt; float gGrime = 0.0, gVinyl = 0.0; ${LIVERY_GLSL}
@@ -48,8 +51,8 @@ export class CarMaterials {
       inject(s, 'fragmentShader', '#include <clearcoat_normal_fragment_maps>', 'material_grime();'.replace('material_grime();', ''));
       s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= 1.0 - gGrime;');
     });
-    this.trim = hook(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1 }), 'cartrim', (s) => {
-      Object.assign(s.uniforms, u);
+    this.trim = hook(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1 }), `cartrim${hero}`, (s) => {
+      Object.assign(s.uniforms, u); thin(s);
       inject(s, 'vertexShader', '#include <common>', PV);
       inject(s, 'vertexShader', '#include <begin_vertex>', 'vTint = tint; vPart = aux; vObj = position;');
       inject(s, 'fragmentShader', '#include <common>', `${PF} uniform float uDirt, uLamp[ 9 ]; uniform vec3 uRimColor; uniform vec4 uCaliper; float gGrime = 0.0, gWeave = 0.0;`);
@@ -67,8 +70,8 @@ export class CarMaterials {
       s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= mix( 1.0, mix( 1.0, 0.3, smoothstep( 0.3, 0.75, roughnessFactor ) ), 1.0 - metalnessFactor );');
       inject(s, 'fragmentShader', '#include <emissivemap_fragment>', `{ int k = int( vPart.z + 0.5 ); if ( k > 0 ) { float e = uLamp[ k ]; vec3 lc = k == 3 || k == 4 ? vec3( 1.0, 0.035, 0.012 ) : k > 5 && k < 8 ? vec3( 1.0, 0.36, 0.02 ) : vTint; totalEmissiveRadiance += lc * e; } }`, 'replace');
     });
-    this.glass = hook(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0, transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.FrontSide }), 'carglass', (s) => {
-      Object.assign(s.uniforms, u);
+    this.glass = hook(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0, transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.FrontSide }), `carglass${hero}`, (s) => {
+      Object.assign(s.uniforms, u); thin(s);
       inject(s, 'vertexShader', '#include <common>', PV);
       inject(s, 'vertexShader', '#include <begin_vertex>', 'vTint = tint; vPart = aux; vObj = position;');
       inject(s, 'fragmentShader', '#include <common>', `${PF} uniform float uTint;`);

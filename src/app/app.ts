@@ -31,6 +31,7 @@ import { uiSound } from '../ui/widgets';
 import { buildWorld, type WorldData } from '../world';
 import { applySettings, driverAids, qualityFrom, type Targets } from './apply';
 import { guessQuality, isTouch, webgl2 } from './device';
+import { CarVisual } from '../carmodel/car';
 import { Game, type Outcome } from './game';
 import { Governor } from './governor';
 import { savePicture } from './picture';
@@ -66,11 +67,13 @@ export class App {
   private veil = h('div.veil');
   private flash = h('div.flash');
   private teachT = 0;
+  /** Never seen. Keeps the shaders of rivals and wrecks alive. */
+  private spare = new CarVisual('pip', 0.4);
 
   get drive() { return this.game.drive; }
 
   async boot(params: URLSearchParams) {
-    const load = new Loader(this.ui);
+    const load = new Loader();
     const gl = webgl2();
     if (!gl) { load.fail('This browser cannot show 3D graphics.', 'Merrow Run needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari, and check that hardware acceleration is on.'); return; }
     const wanted = params.get('q'), guess = (wanted && wanted in QUALITY ? wanted : guessQuality(gl)) as QualityName;
@@ -111,7 +114,8 @@ export class App {
     this.view.update(this.drive.player.pos.x, this.drive.player.pos.z, 1e9);
     this.scenery.update(this.stage.camera, 0, true);
     load.set(0.94, 'Warming the tyres'); await breathe();
-    this.stage.renderer.compile(this.stage.scene, this.stage.camera);
+    // One of the other cars goes through the compiler too, so that the first crash in traffic does not stutter.
+    this.stage.scene.add(this.spare.node); this.stage.renderer.compile(this.stage.scene, this.stage.camera); this.spare.node.removeFromParent();
     this.listen();
     this.home();
     this.tick(1 / 60); this.tick(1 / 60);
@@ -135,7 +139,7 @@ export class App {
       if (!dir || this.screen instanceof Photo || (t instanceof HTMLInputElement && (t.type !== 'range' || dir === 'left' || dir === 'right'))) return;
       e.preventDefault(); if (moveFocus(this.screen.el, dir)) this.audio.ui('move');
     });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'drive' && !this.screen) this.pause(); });
+    document.addEventListener('visibilitychange', () => { this.audio.sleep(document.hidden); if (document.hidden && this.state === 'drive' && !this.screen) this.pause(); });
     this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.halt('The graphics driver restarted.'); });
     this.dress();
   }
@@ -172,6 +176,7 @@ export class App {
     this.audio.start(); this.state = 'drive'; this.put(null); this.input.clear();
     (document.activeElement as HTMLElement | null)?.blur();
     this.drive.paused = false; if (this.drive.external) { this.drive.external = false; this.drive.cam.cut(); }
+    document.body.classList.toggle('racing', !!this.game.session);
     this.audio.setPaused(false); this.music.play(this.game.session ? 'race' : 'off'); this.hud.show(true); this.input.driving = true;
     if (document.body.classList.contains('touching') && !document.fullscreenElement) void document.documentElement.requestFullscreen?.().then(() => (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => undefined);
     if (!this.profile.data.seen.includes('drive')) { this.teach(); this.profile.data.seen.push('drive'); this.profile.save(); }
@@ -239,7 +244,7 @@ export class App {
     if (a === 'pause') this.pause();
     else if (a === 'camera') this.settings.set('camera', this.drive.cam.mode);
     else if (a === 'photo' && this.game.session?.state !== 'done') this.photo(() => this.play());
-    else if (a === 'map') { if (this.game.roam) this.map(() => this.play()); }
+    else if (a === 'map') { if (this.game.roam) this.map(() => this.play()); else this.hud.toast('No map during an event. Pause to leave it.'); }
     else if (a === 'interact' && this.game.roam?.near) { this.audio.ui('ok'); this.map(() => this.play(), this.game.roam.near.events[0]); }
   }
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Audio } from '../audio/audio';
 import { Emitter } from '../core/events';
-import { clamp, clamp01, damp, lerp, smoothstep, wrapAngle } from '../core/math';
+import { clamp, clamp01, damp, lerp, smoothstep, carDistance, wrapAngle } from '../core/math';
 import type { Styling } from '../data/setup';
 import type { PhysicsSpec } from '../physics/spec';
 import { makeHit } from '../physics/surfaces';
@@ -150,7 +150,10 @@ export class Drive extends Emitter<Events> {
 
   private simulate(dt: number) {
     const v = this.player.vehicle, held = this.mode.holds?.() ?? false;
-    if (!this.external && !this.mode.hands?.()) this.d.input.controls(v.controls);
+    if (this.external) {
+      // Nobody at the wheel behind a menu: roll to a stop and stay there.
+      v.controls.throttle = v.controls.steer = 0; v.controls.brake = v.forwardSpeed > 1 ? 0.6 : 0; v.controls.handbrake = v.speed < 1.5 ? 1 : 0;
+    } else if (!this.mode.hands?.()) this.d.input.controls(v.controls);
     if (held) { v.controls.handbrake = 1; v.controls.brake = 0; }
     v.drive.auto = this.auto;
     this.acc += dt * this.timeScale;
@@ -197,6 +200,9 @@ export class Drive extends Emitter<Events> {
       this.cam.update(live, s, this.paused ? { x: 0, y: 0 } : input.drag, input.look);
     }
     input.drag.x = input.drag.y = input.drag.wheel = 0;
+    // A car right in front of the lens would hide everything, so it dissolves.
+    const eye = stage.camera.position;
+    for (const c of this.others) { const k = 1 - smoothstep(0.35, 1.5, carDistance(eye.x, eye.y, eye.z, c.pos.x, c.pos.y, c.pos.z, c.heading, c.vehicle.spec.length, c.vehicle.spec.width)); c.visual.mats.fade.value = k; c.visual.node.visible = k < 0.98; }
     if (!this.paused && !this.replay) { this.mode.frame?.(live); cars = [p, ...this.others]; }
 
     const night = G.uNight.value;

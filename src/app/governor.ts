@@ -11,6 +11,10 @@ export class Governor {
   private avg = 1 / 60;
   private hold = 0;
   private good = 0;
+  /** Shortest frame time this display, or whatever else holds it back, seems to allow. */
+  private cap = 1 / 60;
+  /** State before the resolution was lowered, to see whether that helped. */
+  private tried: { avg: number; auto: number } | null = null;
   private times: number[] = [];
   private paint = 0;
 
@@ -23,8 +27,12 @@ export class Governor {
     this.avg += (dt - this.avg) * 0.06; this.times.push(dt); if (this.times.length > 240) this.times.shift();
     this.hold -= dt;
     if (this.dynamic && this.hold <= 0) {
-      // Slower than 52 pictures a second: step down. Well above for a while: carefully step up again.
-      if (this.avg > 1 / 52 && this.auto > 0.55) { this.auto = Math.max(0.55, this.auto - (this.avg > 1 / 36 ? 0.12 : 0.06)); this.hold = 0.9; this.good = 0; } else if (this.avg < 1 / 57) { this.good += dt; if (this.good > 5 && this.auto < 1) { this.auto = Math.min(1, this.auto + 0.05); this.good = 2; this.hold = 1.5; } } else this.good = 0;
+      if (this.avg < this.cap * 0.92) this.cap = Math.max(1 / 60, this.avg);
+      const slow = this.avg > this.cap * 1.15;
+      // A third of the pixels and no faster: a 50 Hz screen, a power saver or a busy processor. Take the sharp picture back.
+      if (slow && this.tried && this.auto <= 0.55 && this.tried.auto > 0.7 && this.avg > this.tried.avg * 0.93) { this.auto = this.tried.auto; this.cap = this.avg; this.tried = null; this.hold = 2; this.good = 0; }
+      // Too slow: step down. In time for a while: carefully step up again.
+      else if (slow && this.auto > 0.55) { this.tried ??= { avg: this.avg, auto: this.auto }; this.auto = Math.max(0.55, this.auto - (this.avg > 1 / 36 ? 0.12 : 0.06)); this.hold = 0.9; this.good = 0; } else if (this.avg < this.cap * 1.055) { this.tried = null; this.good += dt; if (this.good > 5 && this.auto < 1) { this.auto = Math.min(1, this.auto + 0.05); this.good = 2; this.hold = 1.5; } } else this.good = 0;
     }
     if (!this.dynamic) this.auto = 1;
     this.stage.pipeline.scale = Math.max(0.4, this.base * this.auto);

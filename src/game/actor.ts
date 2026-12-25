@@ -65,6 +65,9 @@ export class CarActor {
     };
   }
 
+  /** Direction of the picture, also during a replay. */
+  get heading() { const q = this.quat; return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.x * q.x + q.y * q.y)); }
+
   /** Moves the picture to the physics pose between the last two steps. */
   sync(alpha: number, dt: number) {
     if (this.film) { this.show(this.film, dt); return; }
@@ -83,8 +86,8 @@ export class CarActor {
     if (this.player) vis.setDials(v.drive.rpm / v.spec.engine.redline / 1.12, v.speed / (Math.max(60, v.spec.gearKmh.at(-1)! * 1.02) / 3.6));
     vis.setGlow(lerp(0.1, 0.34, G.uNight.value));
     const L = vis.mats.lamps, on = this.lightsOn ? 1 : 0, night = lerp(1, 1.0, G.uNight.value);
-    const braking = v.controls.brake > 0.05 && !v.reversing || v.controls.handbrake > 0.5;
-    L[1] = on * 9 * night; L[2] = on ? 5 : 1.6; L[3] = on * 0.9 + (braking ? 4.5 : 0); L[4] = braking ? 7 : 0; L[5] = v.reversing && v.controls.brake > 0.05 ? 4 : 0; L[8] = 2; L[6] = L[7] = this.hazard && this.time % 0.8 < 0.4 ? 6 : 0;
+    const braking = (v.reversing && v.drive.auto ? v.controls.throttle : v.controls.brake) > 0.05 || v.controls.handbrake > 0.5;
+    L[1] = on * 9 * night; L[2] = on ? 5 : 1.6; L[3] = on * 0.9 + (braking ? 4.5 : 0); L[4] = braking ? 7 : 0; L[5] = v.reversing ? 4 : 0; L[8] = 2; L[6] = L[7] = this.hazard && this.time % 0.8 < 0.4 ? 6 : 0;
   }
 
   private show(f: Float32Array, dt: number) {
