@@ -37,6 +37,11 @@ export interface BodyDef {
 
 export interface Frame { wb: number; width: number; length: number; rF: number; rR: number; }
 
+interface Station { yS: number; yT: number; yM: number; W: number; sw: number; sh: number; yc: number; low: number; flF: number; flR: number; scallop: number; crease: number; }
+
+/** Share of the section parameter below the widest point. */
+const SPLIT = 0.36;
+
 /** The lower body as a function: half width at any station and height, plus projections onto it. */
 export class Shell {
   readonly lF: number;
@@ -72,49 +77,77 @@ export class Shell {
     return [Math.pow(1 - Math.pow(t, q[1]), 1 / q[1]), Math.pow(1 - Math.pow(t, q[2]), 1 / q[2]), q[3], Math.pow(1 - Math.pow(t, low), 1 / low)];
   }
 
-  private sect(l: number) {
-    const u = this.u(l), d = this.d;
+  /** Everything about a station that does not depend on the height. Stations repeat a lot, so they are kept. */
+  private memo = new Map<number, Station>();
+  private at(l: number): Station {
+    let s = this.memo.get(l); if (s) return s;
+    const u = this.u(l), d = this.d, [sw, sh, yc, low] = this.ends(l), half = this.f.wb / 2;
     const yS = smoothCurve(d.sill, u), yT = smoothCurve(d.top, u) + this.raise[0] * this.bump(l, true) + this.raise[1] * this.bump(l, false), W = smoothCurve(d.plan, u) * this.hw;
-    return { yS, yT, yM: lerp(yS, yT, d.mid), W };
+    const fl = (c: number, r: number, f: number) => { const q = Math.abs(l - c) / (r * 1.75); return q < 1 ? f * (1 - q * q) ** 2 : 0; };
+    const inner = smoothstep(half - this.f.rF * 0.6, half - this.f.rF * 1.6, Math.abs(l));
+    s = { yS, yT, yM: lerp(yS, yT, d.mid), W, sw, sh, yc, low, flF: fl(half, this.f.rF, d.flare[0]), flR: fl(-half, this.f.rR, d.flare[1]), scallop: d.scallop * inner, crease: d.crease[1] * smoothstep(1, 0.86, Math.abs(u)) };
+    if (this.memo.size > 6000) this.memo.clear();
+    this.memo.set(l, s); return s;
   }
 
   /** Half width before nose and tail rounding, at unrounded height y. */
-  private w0(l: number, y: number, s: { yS: number; yT: number; yM: number; W: number }): number {
+  private w0(y: number, s: Station): number {
     const d = this.d;
     let w: number, t = 0;
     if (y < s.yM) { const q = (s.yM - y) / (s.yM - s.yS); w = s.W * (1 - d.tuck * q * q); } else {
       t = clamp((y - s.yM) / (s.yT - s.yM), 0, 1);
       w = s.W * Math.pow(Math.max(0, 1 - Math.pow(t, d.n)), 1 / d.n);
     }
-    const keep = smoothstep(1, 0.72, t);
-    const half = this.f.wb / 2;
-    for (const [c, r, fl] of [[half, this.f.rF, d.flare[0]], [-half, this.f.rR, d.flare[1]]] as const) {
-      const q = Math.abs(l - c) / (r * 1.75);
-      if (q < 1) w += fl * (1 - q * q) ** 2 * (y < r ? 1 : Math.exp(-(((y - r) / (r * 1.05)) ** 2))) * keep;
-    }
-    const inner = smoothstep(half - this.f.rF * 0.6, half - this.f.rF * 1.6, Math.abs(l));
-    if (d.scallop) { const c = lerp(s.yS, s.yM, 0.62); w -= d.scallop * inner * Math.exp(-(((y - c) / 0.14) ** 2)); }
-    if (d.crease[1]) { const q = (y - d.crease[0]) / 0.05; w += d.crease[1] * Math.exp(-q * q) * keep * smoothstep(1, 0.86, Math.abs(this.u(l))); }
+    const keep = smoothstep(1, 0.72, t), rF = this.f.rF, rR = this.f.rR;
+    if (s.flF) w += s.flF * (y < rF ? 1 : Math.exp(-(((y - rF) / (rF * 1.05)) ** 2))) * keep;
+    if (s.flR) w += s.flR * (y < rR ? 1 : Math.exp(-(((y - rR) / (rR * 1.05)) ** 2))) * keep;
+    if (s.scallop) { const c = lerp(s.yS, s.yM, 0.62); w -= s.scallop * Math.exp(-(((y - c) / 0.14) ** 2)); }
+    if (s.crease) { const q = (y - d.crease[0]) / 0.05; w += s.crease * Math.exp(-q * q) * keep; }
     return Math.max(0, w);
   }
 
   /** Half width of the plan view, before any section shaping. */
   planW(l: number) { return smoothCurve(this.d.plan, this.u(l)) * this.hw; }
-  bottom(l: number) { const s = this.sect(l), [, , yc, lo] = this.ends(l); return yc + (s.yS - yc) * lo; }
-  topC(l: number) { const s = this.sect(l), [, sh, yc] = this.ends(l); return yc + (s.yT - yc) * sh; }
+  bottom(l: number) { const s = this.at(l); return s.yc + (s.yS - s.yc) * s.low; }
+  topC(l: number) { const s = this.at(l); return s.yc + (s.yT - s.yc) * s.sh; }
 
   /** Half width at station l and height y. */
   W(l: number, y: number): number {
-    const s = this.sect(l), [sw, sh, yc, low] = this.ends(l);
-    if (sh < 1e-4) return 0;
-    const q = yc + (y - yc) / (y < yc ? low : sh);
-    if (q > s.yT || q < s.yS) return 0;
-    return this.w0(l, q, s) * sw;
+    const s = this.at(l);
+    if (s.sh < 1e-4) return 0;
+    const q = s.yc + (y - s.yc) / (y < s.yc ? s.low : s.sh);
+    // The lower edge itself still belongs to the body, whatever rounding does.
+    if (q > s.yT || q < s.yS - 1e-4) return 0;
+    return this.w0(Math.max(q, s.yS), s) * s.sw;
+  }
+
+  /** Point of the section at station l; t runs from the lower edge (0) to the centre line (1). */
+  section(l: number, t: number): V3 {
+    const lo = this.bottom(l), hi = this.topC(l), yM = lerp(lo, hi, this.d.mid);
+    const y = t < SPLIT ? lerp(lo, yM, t / SPLIT) : yM + (hi - yM) * Math.pow(Math.sin((((t - SPLIT) / (1 - SPLIT)) * Math.PI) / 2), 2 / this.d.n), x = t >= 1 ? 0 : this.W(l, Math.min(y, hi - 1e-5));
+    return [x, t > 0.5 ? y - this.valley(l, x) : y, -l];
+  }
+  /** Inverse of section for a height. */
+  tOf(l: number, y: number) {
+    const lo = this.bottom(l), hi = this.topC(l), yM = lerp(lo, hi, this.d.mid);
+    return y <= yM ? (SPLIT * Math.max(0, y - lo)) / (yM - lo || 1) : SPLIT + (1 - SPLIT) * (2 / Math.PI) * Math.asin(Math.pow(clamp((y - yM) / (hi - yM || 1), 0, 1), this.d.n / 2));
+  }
+  /** Outward normal at a section point, from the surface and not from triangles. */
+  normal(l: number, t: number): V3 {
+    const el = 0.003, et = 0.006, L = clamp(l, this.lR + el, this.lF - el), T = clamp(t, 0, 1);
+    const n = norm(cross(sub(this.section(L, Math.min(1, T + et)), this.section(L, Math.max(0, T - et))), sub(this.section(L - el, T), this.section(L + el, T))));
+    // On the centre line both halves share one normal.
+    return T > 0.9995 ? norm([0, n[1], n[2]]) : n;
+  }
+  /** Normal at a point that lies on the body, on either side. */
+  normalAt(p: V3): V3 {
+    const l = -p[2], x = Math.abs(p[0]), n = this.normal(l, x < 0.002 && p[1] > this.topC(l) - 0.1 ? 1 : this.tOf(l, p[1] + this.valley(l, x)));
+    return p[0] < 0 ? [-n[0], n[1], n[2]] : n;
   }
 
   /** Height of the upper surface above lateral position x. */
   topY(l: number, x: number): number {
-    const s = this.sect(l), [, sh, yc] = this.ends(l);
+    const s = this.at(l), { sh, yc } = s;
     let lo = Math.max(yc, yc + (s.yM - yc) * sh), hi = yc + (s.yT - yc) * sh;
     const v = this.valley(l, x);
     if (Math.abs(x) < 1e-3) return hi - v;
@@ -137,7 +170,8 @@ export class Shell {
     switch (view) {
       case 'front': case 'rear': {
         // Points beyond the silhouette slide back onto it.
-        const dir = view === 'front' ? 1 : -1, m = Math.max(0, this.W((dir > 0 ? this.lF : this.lR) - dir * 0.42, b) - 0.004), x = clamp(a, -m, m);
+        // The limit lies where the corner still bends, so that wrapped parts end on one clean line.
+        const dir = view === 'front' ? 1 : -1, wrap = Math.min(0.42, (dir > 0 ? this.d.nose[0] : this.d.tail[0]) * 0.8), m = Math.max(0, this.W((dir > 0 ? this.lF : this.lR) - dir * wrap, b) - 0.0005), x = clamp(a, -m, m);
         return [x, b, -this.endL(x, b, dir)];
       }
       case 'side': return [this.W(a, b), b, -a];
@@ -163,23 +197,26 @@ export function lerpPath(p: [number, number][], t: number): [number, number] {
  * A rim closes the gap down to the skin.
  */
 export function patch(s: Soup, sh: Shell, view: View, low: [number, number][], up: [number, number][], m: Mat, off: number, na = 8, nb = 4, inset = 0) {
-  const rows: V3[][] = [];
-  for (let j = 0; j <= nb; j++) {
-    const row: V3[] = [];
-    for (let i = 0; i <= na; i++) {
-      const ti = lerp(inset, 1 - inset, i / na), a = lerpPath(low, ti), b = lerpPath(up, ti), t = lerp(inset, 1 - inset, j / nb);
-      row.push(sh.project(view, lerp(a[0], b[0], t), lerp(a[1], b[1], t)));
-    }
-    rows.push(row);
-  }
-  layPanel(s, rows, m, off, view === 'front' ? [0, 0, -1] : view === 'rear' ? [0, 0, 1] : view === 'side' ? [1, 0, 0] : [0, 1, 0]);
+  const at = (ti: number, tj: number) => { const u = lerp(inset, 1 - inset, ti), a = lerpPath(low, u), b = lerpPath(up, u), t = lerp(inset, 1 - inset, tj); return sh.project(view, lerp(a[0], b[0], t), lerp(a[1], b[1], t)); };
+  // Even steps along the surface, not in the view: corners that bend away get their share of points.
+  const spread = (f: (t: number) => V3, n: number, fine: number): number[] => {
+    if (n < 2) return [0, 1];
+    const len = [0]; let p = f(0);
+    for (let i = 1; i <= fine; i++) { const q = f(i / fine); len.push(len[i - 1]! + Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])); p = q; }
+    const all = len[fine]!; let i = 1;
+    return Array.from({ length: n + 1 }, (_, k) => { if (k === 0) return 0; if (k === n) return 1; const w = (all * k) / n; while (i < fine && len[i]! < w) i++; return (i - 1 + (w - len[i - 1]!) / (len[i]! - len[i - 1]! || 1)) / fine; });
+  };
+  const curved = view !== 'side', tj = curved ? spread((t) => at(0.5, t), nb, nb * 3) : Array.from({ length: nb + 1 }, (_, j) => j / nb);
+  const rows = tj.map((t) => (curved ? spread((q) => at(q, t), na, na * 3) : Array.from({ length: na + 1 }, (_, i) => i / na)).map((q) => at(q, t)));
+  layPanel(s, rows, m, off, view === 'front' ? [0, 0, -1] : view === 'rear' ? [0, 0, 1] : view === 'side' ? [1, 0, 0] : [0, 1, 0], sh);
 }
 
 /** Offsets a grid along its normals, orients it toward `face` and adds a rim. */
-export function layPanel(s: Soup, rows: V3[][], m: Mat, off: number, face: V3) {
+export function layPanel(s: Soup, rows: V3[][], m: Mat, off: number, face: V3, sh?: Shell) {
   const nj = rows.length, ni = rows[0]!.length;
   const at = (i: number, j: number) => rows[clamp(j, 0, nj - 1)]![clamp(i, 0, ni - 1)]!;
   const out = rows.map((r, j) => r.map((p, i) => {
+    if (sh) { const n = sh.normalAt(p), q = add3(p, n, off); s.guide(q, n); return q; }
     let n = norm(cross(sub(at(i + 1, j), at(i - 1, j)), sub(at(i, j + 1), at(i, j - 1))));
     if (n[0] * face[0] + n[1] * face[1] + n[2] * face[2] < 0) n = [-n[0], -n[1], -n[2]];
     if (!Number.isFinite(n[0])) n = face;
@@ -198,18 +235,19 @@ export function layPanel(s: Soup, rows: V3[][], m: Mat, off: number, face: V3) {
 export function seam(s: Soup, sh: Shell, view: View, path: [number, number][], width = 0.007, m: Mat = M.gap, off = 0.0028, step = 0.06) {
   const pts: V3[] = [];
   let len = 0;
+  if (view !== 'side') step *= 0.6;
   for (let i = 1; i < path.length; i++) len += Math.hypot(path[i]![0] - path[i - 1]![0], path[i]![1] - path[i - 1]![1]);
   const n = Math.max(2, Math.ceil(len / step));
   for (let i = 0; i <= n; i++) { const q = lerpPath(path, i / n); pts.push(sh.project(view, q[0], q[1])); }
-  ribbon(s, pts, width, m, off, view === 'side' ? [1, 0, 0] : view === 'top' ? [0, 1, 0] : view === 'front' ? [0, 0, -1] : [0, 0, 1]);
+  ribbon(s, pts, width, m, off, view === 'side' ? [1, 0, 0] : view === 'top' ? [0, 1, 0] : view === 'front' ? [0, 0, -1] : [0, 0, 1], pts.map((p) => sh.normalAt(p)));
 }
 
-export function ribbon(s: Soup, pts: V3[], width: number, m: Mat, off: number, face: V3) {
+export function ribbon(s: Soup, pts: V3[], width: number, m: Mat, off: number, face: V3, normals?: V3[]) {
   const L: V3[] = [], R: V3[] = [];
   pts.forEach((p, i) => {
     const t = norm(sub(pts[Math.min(pts.length - 1, i + 1)]!, pts[Math.max(0, i - 1)]!));
-    const side = norm(cross(t, face)), n = norm(cross(side, t));
-    const k = n[0] * face[0] + n[1] * face[1] + n[2] * face[2] < 0 ? -1 : 1;
+    const own = normals?.[i], side = norm(cross(t, own ?? face)), n = own ?? norm(cross(side, t));
+    const k = own ? 1 : n[0] * face[0] + n[1] * face[1] + n[2] * face[2] < 0 ? -1 : 1;
     const q = add3(p, n, off * k);
     L.push(add3(q, side, -width / 2)); R.push(add3(q, side, width / 2));
   });
@@ -218,7 +256,7 @@ export function ribbon(s: Soup, pts: V3[], width: number, m: Mat, off: number, f
 }
 
 /** Lathe-like wheel well and the loft of the painted lower body with real arch openings. */
-export function buildShell(paint: Soup, trim: Soup, sh: Shell, detail: number, cabin: (l: number, x: number) => number, cut?: (l: number, x: number, y: number) => boolean) {
+export function buildShell(paint: Soup, trim: Soup, sh: Shell, detail: number, cabin: (l: number, x: number) => number, darkLip = false, cut?: (l: number, x: number, y: number) => boolean) {
   const { d, f, lF, lR } = sh;
   const half = f.wb / 2;
   const arches = [{ c: half, r: f.rF + d.archGap, y: f.rF }, { c: -half, r: f.rR + d.archGap, y: f.rR }];
@@ -241,18 +279,17 @@ export function buildShell(paint: Soup, trim: Soup, sh: Shell, detail: number, c
   }
   const ls = [...st].sort((a, b) => a - b).filter((l, i, q) => i === 0 || l - q[i - 1]! > 0.0012);
 
-  const nr = Math.round(lerp(10, 30, detail)), split = 0.36;
+  const nr = Math.round(lerp(10, 30, detail));
+  // Rows run level along the whole car; at a wheel opening the lower ones end on its edge.
+  const params: number[][] = [];
   const ring = (l: number): V3[] => {
-    const lo = sh.bottom(l), hi = sh.topC(l), yb = Math.max(lo, archY(l));
-    const yM = lerp(lo, hi, d.mid);
-    // tau maps to height: linear up to the widest point, then by superellipse angle.
-    const yOf = (t: number) => (t < split ? lerp(lo, yM, t / split) : yM + (hi - yM) * Math.pow(Math.sin((((t - split) / (1 - split)) * Math.PI) / 2), 2 / d.n));
-    const tOf = (y: number) => (y <= yM ? (split * (y - lo)) / (yM - lo || 1) : split + (1 - split) * (2 / Math.PI) * Math.asin(Math.pow(clamp((y - yM) / (hi - yM || 1), 0, 1), d.n / 2)));
-    const t0 = clamp(tOf(yb), 0, 0.98);
-    return Array.from({ length: nr + 1 }, (_, i) => { const t = lerp(t0, 1, i / nr), y = i === 0 ? yb : yOf(t); const x = i === nr ? 0 : sh.W(l, Math.min(y, hi - 1e-5)); return [x, i > nr * 0.5 ? y - sh.valley(l, x) : y, -l] as V3; });
+    const t0 = clamp(sh.tOf(l, Math.max(sh.bottom(l), archY(l))), 0, 0.98), ts = Array.from({ length: nr + 1 }, (_, i) => Math.max(t0, i / nr));
+    params.push(ts);
+    return ts.map((t) => sh.section(l, t));
   };
   const rows = ls.map(ring);
   paint.mirror = trim.mirror = true;
+  rows.forEach((r, j) => { if (j > 0 && j < rows.length - 1) r.forEach((p, i) => paint.guide(p, sh.normal(ls[j]!, params[j]![i]!))); });
   // Faces under the cabin are dropped; those that straddle its edge become dark interior trim.
   const kind = rows.map((r) => r.map((p) => cabin(-p[2], p[0])));
   for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < nr; i++) {
@@ -274,8 +311,7 @@ export function buildShell(paint: Soup, trim: Soup, sh: Shell, detail: number, c
     const dirs = pts.map((p): V3 => norm([0, p[1] - a.y, p[2] + a.c]));
     const lip = pts.map((p, i) => add3(add3(p, [0.012, 0, 0]), dirs[i]!, 0.004)), wide = pts.map((p, i): V3 => add3([sh.W(-p[2], Math.min(p[1] + dirs[i]![1] * 0.045, sh.topC(-p[2]) - 0.01)) + 0.004, p[1], p[2]], dirs[i]!, 0.045));
     const inner = pts.map((p): V3 => [p[0] - 0.05, p[1], p[2]]), deep = pts.map((p): V3 => [Math.min(p[0] - 0.05, sh.hw * 0.42), p[1] + 0.02, p[2]]);
-    paint.grid([wide, lip, inner], PAINT, true);
-    paint.grid([wide, lip, inner], PAINT, false);
+    for (const side of [true, false]) { (darkLip ? trim : paint).grid([wide, lip], darkLip ? M.black : PAINT, side); trim.grid([lip, inner], M.under, side); }
     trim.grid([inner, deep], M.under, true);
     const hub: V3 = [sh.hw * 0.42, a.y, -a.c];
     for (let i = 0; i + 1 < deep.length; i++) { trim.tri(hub, deep[i]!, deep[i + 1]!, M.under); trim.tri(hub, deep[i + 1]!, deep[i]!, M.under); }

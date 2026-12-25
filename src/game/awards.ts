@@ -24,8 +24,10 @@ export interface Award { medal: Medal; /** Medal held before. */ was: Medal; cre
 export function award(e: EventDef, place: number, value: number, o: { was: Medal; before: number | null; difficulty: Difficulty }): Award {
   const medal = medalFor(e, place, value), prize = (m: number) => e.reward * SHARE[m]!;
   // A better medal pays the full step up; the rest pays the smaller rate.
+  // An empty run earns nothing, a weak one its share.
+  const share = medal || e.rivals || e.mode === 'trial' ? 1 : Math.min(1, value / e.goals![0]);
   const fresh = medal > o.was ? prize(medal) - (o.was ? prize(o.was) * (1 - AGAIN) : 0) : prize(medal) * (medal ? AGAIN : 1);
-  return { medal, was: o.was, credits: Math.round((fresh * (e.rivals ? RACE_BONUS[o.difficulty] : 1)) / 10) * 10, before: o.before, record: o.before === null || beats(e, value, o.before) };
+  return { medal, was: o.was, credits: Math.round((fresh * share * (e.rivals ? RACE_BONUS[o.difficulty] : 1)) / 10) * 10, before: o.before, record: value > 0 && (o.before === null || beats(e, value, o.before)) };
 }
 
 /** Books a result in the profile. */

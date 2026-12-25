@@ -89,7 +89,7 @@ export function buildBody(id: string, detail: number, kitted: BodyKit): BodyGeom
     if (c || !bed) return detail < 0.45 && c > 0 ? 2 : c;
     return l < bed.l0 && l > bed.l1 && Math.abs(x) < sh.hw * 0.83 ? 2 : 0;
   };
-  buildShell(paint, trim, sh, detail, inside);
+  buildShell(paint, trim, sh, detail, inside, isOffroad(id));
   cab.build(paint, trim, glass, detail);
   if (bed) buildBed(paint, trim, sh, bed);
   const floor = Math.max(0.16, sh.bottom(0) + 0.05);

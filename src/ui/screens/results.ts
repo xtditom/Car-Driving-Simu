@@ -22,12 +22,11 @@ export class Results implements Screen {
     const next = !e.rivals && a.medal < 3 ? e.goals![a.medal as 0 | 1 | 2]! : null;
     const gap = next === null ? null : e.mode === 'trial' ? `${(r.value - next).toFixed(2)} s` : e.mode === 'trap' ? `${Math.max(1, Math.ceil(d.settings.speed(next - r.value)))} ${d.settings.unit}` : `${fmtNum(next - r.value)} points`;
     const note = next !== null ? `${gap} short of ${MEDAL_NAME[(a.medal + 1) as 1 | 2 | 3].toLowerCase()}.` : e.rivals && a.medal === 0 ? 'The first three get a medal.' : a.medal > a.was ? (a.was ? 'Better than your last medal here.' : 'First medal here.') : 'You had this medal already.';
-    const lead = r.standings[0];
-    this.el = h('div.deck.results', h('aside', h('div.scroll',
+      this.el = h('div.deck.results', h('aside', h('div.scroll',
       h('div.res-head', h('i.medal.big' + (a.medal ? '.has' : ''), { style: { background: MEDAL_COLOR[a.medal] } }), h('div', h('small', e.name), h('h1.num', head), h('p', a.medal ? `${MEDAL_NAME[a.medal]}. ${note}` : note))),
-      h('div.facts', h('div', h('small', 'Credits earned'), this.money), e.rivals ? h('div', h('small', 'Your time'), h('b.num', fmtTime(r.value))) : null, h('div', h('small', a.record ? (a.before === null ? 'First result' : 'Old best') : 'Your best'), h('b.num', a.before === null ? 'New best' : val(a.before)))),
+      h('div.facts', h('div', h('small', 'Credits earned'), this.money), e.rivals ? h('div', h('small', 'Your time'), h('b.num', fmtTime(r.value))) : null, h('div', h('small', a.record ? (a.before === null ? 'First result' : 'Old best') : 'Your best'), h('b.num', a.before === null ? (a.record ? 'New best' : 'None yet') : val(a.before)))),
       a.record && a.before !== null ? h('p.good-news', d.out.ghostSaved ? 'New best. Your ghost was replaced by this run.' : 'New best.') : d.out.ghostSaved ? h('p.good-news', 'This run is now your ghost.') : null,
-      e.rivals ? h('ol.standings', ...r.standings.map((q, i) => h('li' + (q.me ? '.me' : ''), h('b.num', String(i + 1)), h('span', h('strong', q.name), h('small', q.car)), h('em.num', q.time === null ? 'On the road' : i === 0 ? fmtTime(q.time) : `+${(q.time - (lead?.time ?? q.time)).toFixed(2)}`)))) : null,
+      e.rivals ? h('ol.standings', ...r.standings.map((q, i) => h('li' + (q.me ? '.me' : ''), h('b.num', String(i + 1)), h('span', h('strong', q.name), h('small', q.car)), h('em.num', i === 0 && q.time !== null ? fmtTime(q.time) : `+${Math.max(0, q.gap).toFixed(2)}`)))) : null,
       r.laps.length > 1 ? h('section.block', h('h3', 'Laps'), h('ol.laps', ...r.laps.map((t, i) => h('li' + (t === Math.min(...r.laps) ? '.best' : ''), `Lap ${i + 1}`, h('b.num', fmtTime(t)))))) : null,
       h('div.act', h('button.btn.wide', { 'data-first': '', onclick: () => d.next() }, 'Continue'), h('div.pair', h('button.btn.quiet', { onclick: () => d.again() }, 'Run it again'), h('button.btn.quiet', { onclick: () => d.watch() }, 'Watch replay'))))));
   }

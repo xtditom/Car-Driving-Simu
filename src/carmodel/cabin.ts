@@ -147,6 +147,8 @@ export class Cabin {
     for (let i = 0; i + 1 < breaks.length; i++) {
       const A = breaks[i]!, B = breaks[i + 1]!, m = A.m, span = Math.abs(A.at(0) - B.at(0)), nc = Math.max(1, Math.ceil(span / (detail > 0.5 ? 0.13 : 0.3)));
       const grid = Array.from({ length: nc + 1 }, (_, c) => Array.from({ length: nb + 1 }, (_, j) => { const b = j / nb; return this.side(lerp(A.at(b), B.at(b), c / nc), b, m ? 0 : -0.006); }));
+      // Painted parts run on a little under the roof edge, whose stations differ.
+      if (m === PAINT) for (const g of grid) { const e = g.at(-1)!; g.push([e[0] - 0.004, e[1] + 0.012, e[2]]); }
       if (!m) glass.grid(grid, d.privacy && i >= 2 ? PRIVACY : GLASS, false); else { soupOf(m).grid(grid, m, false); line(grid, M.cloth); }
       if (!m && detail > 0.45) {
         // Frame around each pane.

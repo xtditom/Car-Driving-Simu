@@ -14,7 +14,7 @@ row(1176, 102, 512, ['wh_tessel', 'wh_kettle', 'wh_northsea']);
 row(1176, 64, 256, ['pit1', 'pit2'], 1536); row(1240, 38, 152, ['pit3', 'pit4', 'pit5'], 1536);
 row(1280, 192, 192, ['limit40', 'limit60', 'limit80', 'limit110', 'curveL', 'curveR', 'chevL', 'chevR', 'stopsign', 'parking']);
 row(1472, 192, 192, ['clock', 'neon_bar', 'neon_open', 'neon_motel', 'neon_arcade', 'ring_logo', 'ember_stop', 'brake50', 'brake100', 'brake150']);
-row(1664, 192, 384, ['tower_ring', 'tower_ember']); row(1664, 64, 256, ['pit6', 'checker'], 768); row(1728, 128, 256, ['plate_a', 'plate_b'], 768);
+row(1664, 192, 384, ['tower_ring', 'tower_ember']); row(1664, 64, 256, ['pit6', 'checker'], 768); row(1664, 64, 512, ['go'], 1280); row(1728, 128, 256, ['plate_a', 'plate_b'], 768);
 export const SIGNS: Readonly<Record<string, R>> = cells;
 export const ATLAS = 2048;
 

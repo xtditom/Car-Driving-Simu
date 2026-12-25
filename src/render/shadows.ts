@@ -25,7 +25,7 @@ export class SunShadows {
       const texel = (2 * r) / (size || 16);
       s.normalBias = texel * 1.6;
       s.bias = -0.00006 - texel * 0.00035;
-      s.radius = i === 0 ? 2.2 : 1.6;
+      s.radius = i === 0 ? 1.2 : 1;
       s.autoUpdate = false;
       l.name = `sun${i}`;
       scene.add(l, l.target);

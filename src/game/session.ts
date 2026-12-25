@@ -86,6 +86,9 @@ export class Session implements Mode {
       this.ghostCar.node.traverse((q) => { if (q instanceof THREE.Mesh) { q.material = ghostMaterial; q.castShadow = false; } });
       d.d.stage.scene.add(this.ghostCar.node);
     }
+    // Places on the grid count from the first moment.
+    for (const q of this.entries) { const p = q.actor.vehicle.pose; this.track.find(p.x, p.z, p.y); q.progress = this.track.s - (e.loop ? r.length : 0); }
+    this.track.find(d.player.vehicle.pose.x, d.player.vehicle.pose.z, d.player.vehicle.pose.y);
     const checks: number[] = [], gap = r.length / Math.max(2, Math.round(r.length / 380)); for (let s = gap; s < (e.trapAt ?? r.length - (r.loop ? 60 : 160)); s += gap) checks.push(s);
     this.marks = new RouteMarks(r, o.atlas, { gate: e.legs[0]!.road !== 'ring', start: this.startLine, finish: this.finish, trap: e.trapAt, checks }); d.d.stage.scene.add(this.marks.group);
     this.film = new Film(this.entries.map((q) => q.actor));
@@ -234,7 +237,11 @@ export class Session implements Mode {
     } else hud.drift.replaceChildren();
     if (this.e.rivals) {
       const o = this.ranking(), i = o.indexOf(this.me); set('pos', `${i + 1}/${o.length}`);
-      hud.board.replaceChildren(...o.flatMap((q, n) => { const gap = n === 0 ? '' : q.done !== null && o[0]!.done !== null ? `+${(q.done - o[0]!.done).toFixed(1)}` : `+${((o[0]!.progress - q.progress) / Math.max(12, q.actor.vehicle.speed)).toFixed(1)}`, me = q === this.me ? 'me' : ''; return [h('span', { className: me }, String(n + 1)), h('span', { className: me }, q.name), h('span', { className: me }, this.time > 4 ? gap : '')]; }));
+      let far = 0;
+      hud.board.replaceChildren(...o.flatMap((q, n) => {
+        const lead = o[0]!; far = Math.max(far, q.done !== null && lead.done !== null ? q.done - lead.done : (lead.progress - q.progress) / Math.max(12, q.actor.vehicle.speed));
+        const me = q === this.me ? 'me' : '', c = (v: string) => h('span', { className: me }, v); return [c(String(n + 1)), c(q.name), c(this.time > 4 && n ? `+${far.toFixed(1)}` : '')];
+      }));
     }
   }
 

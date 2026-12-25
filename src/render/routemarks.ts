@@ -23,7 +23,7 @@ export class RouteMarks {
       for (const k of [-1, 1]) solid.box(P, k * w - D, k * w + D, -0.4, H + 1.1, -D, D, c, 'white');
       solid.box(P, -w, w, H, H + 1.15, -D * 0.8, D * 0.8, c, 'white');
       const b = Math.min(w * 0.86, 5.1);
-      for (const f of [-1, 1]) solid.quad(P(f * b, H + 0.02, -f * 0.21), P(-f * b, H + 0.02, -f * 0.21), P(-f * b, H + 1.13, -f * 0.21), P(f * b, H + 1.13, -f * 0.21), [1, 1, 1], cell);
+      for (const f of [-1, 1]) solid.quad(P(-f * b, H + 0.02, -f * 0.21), P(f * b, H + 0.02, -f * 0.21), P(f * b, H + 1.13, -f * 0.21), P(-f * b, H + 1.13, -f * 0.21), [1, 1, 1], cell === 'start' ? 'go' : cell);
       if (cell === 'finish') for (const k of [-1, 1]) for (const f of [-1, 1]) solid.quad(P(k * w - f * 0.25, 0.4, -f * 0.26), P(k * w + f * 0.25, 0.4, -f * 0.26), P(k * w + f * 0.25, 5, -f * 0.26), P(k * w - f * 0.25, 5, -f * 0.26), [1, 1, 1], 'checker');
     };
     if (r.loop) { if (o.gate) gate(0, 'finish'); } else { gate(o.start, 'start'); if (o.trap === undefined) gate(o.finish, 'finish'); }

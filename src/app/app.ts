@@ -181,7 +181,7 @@ export class App {
     const b = this.input.bindings, k = (a: Action) => h('span.key', keyName(b[a][0] ?? '')); this.teachT = 11;
     if (this.input.device === 'pad') this.hud.teach(['Right trigger drives, left trigger brakes. A is the handbrake.']);
     else if (document.body.classList.contains('touching')) this.hud.teach(['Arrows steer, Go and Brake are on the right. The round button is the handbrake.']);
-    else this.hud.teach([k('throttle'), k('left'), k('brake'), k('right'), h('span', 'drive'), k('handbrake'), h('span', 'handbrake'), k('camera'), h('span', 'camera'), k('map'), h('span', 'map and events')]);
+    else this.hud.teach([h('span', k('throttle'), k('left'), k('brake'), k('right'), 'drive'), h('span', k('handbrake'), 'handbrake'), h('span', k('camera'), 'camera'), h('span', k('map'), 'map and events')]);
   }
 
   pause() {

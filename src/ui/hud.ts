@@ -51,7 +51,7 @@ export class Hud {
     const hot = !c.electric && !c.auto && c.rpm > c.redline * 0.94;
     if (gear !== this.lastGear) { this.lastGear = gear; this.gearText.textContent = gear; }
     this.gear.classList.toggle('shift', hot);
-    this.abs.classList.toggle('on', c.abs); this.tc.classList.toggle('on', c.tc);
+    this.abs.classList.toggle('on', c.abs && c.speed > 3); this.tc.classList.toggle('on', c.tc);
     this.rpmS = lerp(this.rpmS, c.electric ? c.speed / 118 : c.rpm / c.redline, 1 - Math.exp(-dt * 22));
     this.drawBand(this.rpmS, c.electric);
     if (frame % 2 === 0) this.map.draw(m.x, m.z, m.heading, c.speed, m.blips);

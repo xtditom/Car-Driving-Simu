@@ -39,6 +39,13 @@ export class Soup {
   /** Offset applied to everything added. */
   o: V3 = [0, 0, 0];
 
+  /** Shading normals known from the surface itself; they win over averaged triangle normals. */
+  private known = new Map<string, V3>();
+  guide(p: V3, n: V3) {
+    const [ox, oy, oz] = this.o, set = (x: number, k: number) => { const key = posKey(x, p[1] + oy, p[2] + oz); if (!this.known.has(key)) this.known.set(key, [n[0] * k, n[1], n[2]]); };
+    set(p[0] + ox, 1); if (this.mirror) set(-p[0] - ox, -1);
+  }
+
   tri(a: V3, b: V3, c: V3, m: Mat) {
     const [ox, oy, oz] = this.o;
     this.p.push(a[0] + ox, a[1] + oy, a[2] + oz, b[0] + ox, b[1] + oy, b[2] + oz, c[0] + ox, c[1] + oy, c[2] + oz);
@@ -125,7 +132,7 @@ export class Soup {
     const n = this.m.length, P = this.p;
     const fn = new Float32Array(n * 3), area = new Float32Array(n), ang = new Float32Array(n * 3);
     const buckets = new Map<string, number[]>();
-    const keyOf = (i: number) => `${Math.round(P[i]! * 4000)},${Math.round(P[i + 1]! * 4000)},${Math.round(P[i + 2]! * 4000)}`;
+    const keyOf = (i: number) => posKey(P[i]!, P[i + 1]!, P[i + 2]!);
     const keys: string[] = new Array(n * 3);
     for (let t = 0; t < n; t++) {
       const o = t * 9;
@@ -152,7 +159,9 @@ export class Soup {
       for (let k = 0; k < 3; k++) {
         let x = 0, y = 0, z = 0;
         const fx = fn[t * 3]!, fy = fn[t * 3 + 1]!, fz = fn[t * 3 + 2]!;
-        for (const corner of buckets.get(keys[t * 3 + k]!)!) {
+        const g = this.known.get(keys[t * 3 + k]!);
+        // Rims and lips meet the surface at an angle and keep their own shading.
+        if (g && g[0] * fx + g[1] * fy + g[2] * fz > 0.55) { x = g[0]; y = g[1]; z = g[2]; } else for (const corner of buckets.get(keys[t * 3 + k]!)!) {
           const q = (corner / 3) | 0, wq = ang[corner]!;
           const qx = fn[q * 3]!, qy = fn[q * 3 + 1]!, qz = fn[q * 3 + 2]!;
           if (qx * fx + qy * fy + qz * fz >= cos) { x += qx * wq; y += qy * wq; z += qz * wq; }
@@ -183,6 +192,8 @@ export class Soup {
     return g;
   }
 }
+
+const posKey = (x: number, y: number, z: number) => `${Math.round(x * 4000)},${Math.round(y * 4000)},${Math.round(z * 4000)}`;
 
 export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const add3 = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];

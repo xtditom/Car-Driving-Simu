@@ -69,6 +69,23 @@ function patch(name: keyof typeof THREE.ShaderChunk, from: string | RegExp, to: 
   THREE.ShaderChunk[name] = src.replace(from as string, () => to);
 }
 
+/**
+ * Nine bilinear depth comparisons that add up to a smooth 5 x 5 texel tent. The usual rotated-noise sampling
+ * turns soft edges into a halftone on smooth paint.
+ */
+const TENT = /* glsl */ `
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+float tentShadow( sampler2DShadow map, vec2 size, float bias, float spread, vec3 p ) {
+  p.z += bias; if ( p.z > 1.0 ) return 1.0;
+  vec2 uv = p.xy * size, base = floor( uv + 0.5 ), f = uv + 0.5 - base; base = ( base - 0.5 ) / size; vec2 k = spread / size;
+  vec3 wx = vec3( 4.0 - 3.0 * f.x, 7.0, 1.0 + 3.0 * f.x ), wy = vec3( 4.0 - 3.0 * f.y, 7.0, 1.0 + 3.0 * f.y );
+  vec3 ox = vec3( ( 3.0 - 2.0 * f.x ) / wx.x - 2.0, ( 3.0 + f.x ) / 7.0, f.x / wx.z + 2.0 ), oy = vec3( ( 3.0 - 2.0 * f.y ) / wy.x - 2.0, ( 3.0 + f.y ) / 7.0, f.y / wy.z + 2.0 );
+  #define TAP( I, J ) wx[ I ] * wy[ J ] * texture( map, vec3( base + vec2( ox[ I ], oy[ J ] ) * k, p.z ) )
+  return ( TAP( 0, 0 ) + TAP( 1, 0 ) + TAP( 2, 0 ) + TAP( 0, 1 ) + TAP( 1, 1 ) + TAP( 2, 1 ) + TAP( 0, 2 ) + TAP( 1, 2 ) + TAP( 2, 2 ) ) / 144.0;
+}
+#endif
+`;
+
 const DIR_BLOCK = /#if \( NUM_DIR_LIGHTS > 0 \) && defined\( RE_Direct \)[\s\S]*?#pragma unroll_loop_end\s*#endif/;
 
 /**
@@ -83,19 +100,17 @@ float gOpen = skyOpen( gWorld );
   directLight.color *= smoothstep( 0.5, 0.95, gOpen );
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
   if ( receiveShadow && dot( geometryNormal, directLight.direction ) > -0.2 ) {
-    float sunShadow = 1.0;
-    vec3 cs; float cm;
-    #define CASCADE_SAMPLE( I ) getShadow( directionalShadowMap[ I ], directionalLightShadows[ I ].shadowMapSize, directionalLightShadows[ I ].shadowIntensity, directionalLightShadows[ I ].shadowBias, directionalLightShadows[ I ].shadowRadius, vDirectionalShadowCoord[ I ] )
-    #if NUM_DIR_LIGHT_SHADOWS > 2
-      cs = abs( vDirectionalShadowCoord[ 2 ].xyz - 0.5 ) * 2.0; cm = max( cs.x, cs.y );
-      if ( cm < 1.0 ) sunShadow = mix( CASCADE_SAMPLE( 2 ), sunShadow, smoothstep( 0.8, 0.98, cm ) );
-    #endif
+    // Nearest cascade first; the next one is read only where the first fades out.
+    float sunShadow = 0.0, left = 1.0, cw; vec3 cs;
+    #define CASCADE( I, FADE ) if ( left > 0.0 ) { cs = abs( vDirectionalShadowCoord[ I ].xyz - 0.5 ) * 2.0; cw = left * ( 1.0 - smoothstep( FADE, 0.98, max( cs.x, cs.y ) ) ); if ( cw > 0.0 ) sunShadow += cw * mix( 1.0, tentShadow( directionalShadowMap[ I ], directionalLightShadows[ I ].shadowMapSize, directionalLightShadows[ I ].shadowBias, directionalLightShadows[ I ].shadowRadius, vDirectionalShadowCoord[ I ].xyz ), directionalLightShadows[ I ].shadowIntensity ); left -= cw; }
+    CASCADE( 0, 0.86 )
     #if NUM_DIR_LIGHT_SHADOWS > 1
-      cs = abs( vDirectionalShadowCoord[ 1 ].xyz - 0.5 ) * 2.0; cm = max( cs.x, cs.y );
-      if ( cm < 1.0 ) sunShadow = mix( CASCADE_SAMPLE( 1 ), sunShadow, smoothstep( 0.86, 0.98, cm ) );
+      CASCADE( 1, 0.86 )
     #endif
-    cs = abs( vDirectionalShadowCoord[ 0 ].xyz - 0.5 ) * 2.0; cm = max( cs.x, cs.y );
-    if ( cm < 1.0 ) sunShadow = mix( CASCADE_SAMPLE( 0 ), sunShadow, smoothstep( 0.86, 0.98, cm ) );
+    #if NUM_DIR_LIGHT_SHADOWS > 2
+      CASCADE( 2, 0.8 )
+    #endif
+    sunShadow += left;
     directLight.color *= sunShadow;
   }
   #endif
@@ -152,6 +167,7 @@ let done = false;
 export function installShaderPatches() {
   if (done) return;
   done = true;
+  THREE.ShaderChunk.shadowmap_pars_fragment += TENT;
   patch('lights_fragment_begin', DIR_BLOCK, SUN_BLOCK);
   // Sky light is dimmed where there is no sky.
   // Less blue in the shade than a clear sky would really give; reads closer to how the eye adapts.
