@@ -59,7 +59,7 @@ export class Audio {
     const t = this.ctx.currentTime, v = this.vol;
     rampTo(this.bus.master.gain, this.muted ? 0 : v.master * 0.9, t);
     rampTo(this.bus.engine.gain, v.engine, t); rampTo(this.bus.effects.gain, v.effects, t);
-    rampTo(this.bus.music.gain, v.music * 0.55, t); rampTo(this.bus.ui.gain, v.effects, t); rampTo(this.bus.ambience.gain, v.ambience, t);
+    rampTo(this.bus.music.gain, v.music * 1.15, t); rampTo(this.bus.ui.gain, v.effects, t); rampTo(this.bus.ambience.gain, v.ambience, t);
   }
 
   setPaused(p: boolean) {

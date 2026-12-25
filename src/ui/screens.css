@@ -28,7 +28,7 @@
 .hud.off .prompt { pointer-events: none; }
 .hud .hint-plate { left: 0; right: 0; margin: 0 auto; width: max-content; bottom: calc(var(--u) * 10.5 + var(--safe-b)); display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * .6) calc(var(--u) * 1.8); padding: calc(var(--u) * .9) calc(var(--u) * 1.6); background: rgba(21, 25, 28, .82); border-radius: var(--r); opacity: 0; transition: opacity .35s; max-width: 74vw; }
 .hud .hint-plate.in { opacity: 1; } .hint-plate > span { display: flex; align-items: center; gap: calc(var(--u) * .5); white-space: nowrap; } .hint-plate .key + :not(.key) { margin-left: 0; }
-.hud .perf { white-space: pre; }
+.perf { white-space: pre; }
 
 /* Side panel extras shared by map, results and settings */
 .block h3 + p, .hint { line-height: 1.45; }
@@ -102,3 +102,4 @@
 .map .act, .results .act { position: sticky; bottom: calc(var(--u) * -3 - var(--safe-b)); margin: 0 calc(var(--u) * -.4) calc(var(--u) * -3 - var(--safe-b)); padding: calc(var(--u) * 1.4) calc(var(--u) * .4) calc(var(--u) * 1.6 + var(--safe-b)); background: linear-gradient(transparent, #171c1f calc(var(--u) * 1.2)); z-index: 1; }
 .slider output { justify-self: end; }
 .deck header .back, .photo header .quiet, .replay-bar .quiet { background: rgba(21, 25, 28, .74); } .deck header .back:hover, .photo header .quiet:hover, .replay-bar .quiet:hover { background: #2c353a; }
+.map aside, .settings aside { top: 0; border-top-left-radius: 0; }

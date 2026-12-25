@@ -18,7 +18,8 @@ export class Governor {
 
   /** dt is the time since the last frame; cpu the time this one took in script, both in seconds. */
   frame(dt: number, cpu: number, hud: Hud) {
-    if (dt <= 0 || dt > 0.4) return;
+    // Long gaps are hidden tabs and loading, not slow frames.
+    if (dt <= 0 || dt > 1.5) return;
     this.avg += (dt - this.avg) * 0.06; this.times.push(dt); if (this.times.length > 240) this.times.shift();
     this.hold -= dt;
     if (this.dynamic && this.hold <= 0) {

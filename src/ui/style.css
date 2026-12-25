@@ -74,7 +74,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 .hud .wrong { left: 50%; top: 42%; transform: translate(-50%, -50%); background: var(--red); padding: calc(var(--u) * 1) calc(var(--u) * 2.4); font-weight: 700; font-size: calc(var(--u) * 2.1); border-radius: var(--r); display: none; }
 .hud .wrong.in { display: block; }
 .hud .arrow { left: 50%; top: calc(var(--u) * 9 + var(--safe-t)); width: calc(var(--u) * 6); height: calc(var(--u) * 6); margin-left: calc(var(--u) * -3); }
-.hud .perf { right: calc(var(--u) * 1.5 + var(--safe-r)); top: calc(var(--u) * 1.5 + var(--safe-t)); font: 600 13px/1.45 ui-monospace, Menlo, Consolas, monospace; background: rgba(10, 14, 16, .78); padding: 8px 12px; border-radius: 6px; white-space: pre; z-index: 5; }
+.perf { right: calc(var(--u) * 1.5 + var(--safe-r)); top: calc(var(--u) * 1.5 + var(--safe-t)); font: 600 13px/1.45 ui-monospace, Menlo, Consolas, monospace; background: rgba(10, 14, 16, .78); padding: 8px 12px; border-radius: 6px; white-space: pre; z-index: 5; }
 
 /* Loading and title */
 .loader { inset: 0; background: var(--asphalt); display: grid; place-content: center; justify-items: center; gap: calc(var(--u) * 2.4); transition: opacity .7s; pointer-events: auto; z-index: 40; }

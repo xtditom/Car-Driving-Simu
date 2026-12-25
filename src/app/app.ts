@@ -102,7 +102,7 @@ export class App {
     this.base = drawCounty(this.world, 1600);
     this.hud = new Hud(new MiniMap(this.base));
     this.input = new Input(this.canvas); this.touch = new Touch(this.input); this.governor = new Governor(this.stage);
-    this.ui.prepend(this.hud.root, this.touch.el, this.flash); this.ui.append(this.veil, h('div.turn', h('div', wordmark(), h('p', 'Turn your phone sideways to drive.'))));
+    this.ui.prepend(this.hud.root, this.touch.el, this.flash); this.ui.append(this.hud.perf, this.veil, h('div.turn', h('div', wordmark(), h('p', 'Turn your phone sideways to drive.'))));
     load.set(0.86, 'Rolling the car out'); await breathe();
     this.stage.sky.time = 17.1; this.stage.sky.weather = this.settings.data.weather === 'changing' ? 'clear' : this.settings.data.weather; this.stage.sky.snap();
     this.game = new Game({ stage: this.stage, world: this.world, audio: this.audio, input: this.input, hud: this.hud, roads: new RoadIndex(this.world.net), scenery: this.scenery }, this.profile, this.settings, atlas, params.get('car'));

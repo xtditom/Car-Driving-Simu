@@ -406,9 +406,20 @@ export class Vehicle {
       add((v.x / speed) * push, (v.y / speed) * push, (v.z / speed) * push, 0, 0, 0);
     }
 
+    // Drift line: in a held slide the tyres always pull at full grip, which only fits one radius per speed.
+    // The assist lets the driver open the line by easing the steering, down to a wide, shallow arc.
+    let glide = 0;
+    if (this.driftIntent > 0 && this.assists.steering > 0 && grounded >= 3 && speed > 6) {
+      const turn = -Math.sign(this.beta), rx = -v.z / speed, rz = v.x / speed, inward = Fx * rx + Fz * rz;
+      if (inward * turn > 0) {
+        glide = 0.74 * (1 - clamp01((this.steerInput * turn) / 0.95)) * this.driftIntent * this.assists.steering * smoothstep(8 * DEG, 17 * DEG, Math.abs(this.beta));
+        add(-rx * inward * glide, 0, -rz * inward * glide, 0, 0, 0);
+      }
+    }
+
     // Yaw help from the assists, as a torque about the car's up axis (positive turns right).
     if (grounded >= 2) {
-      const yaw = this.assistYaw(vF, speed, axR / m, yawR, delta) - yawR * speed * 0.012;
+      const yaw = this.assistYaw(vF, speed, (axR / m) * (1 - glide), yawR, delta) - yawR * speed * 0.012;
       const Tq = -yaw * this.inertia.y;
       Tx += ux * Tq; Ty += uy * Tq; Tz += uz * Tq;
       this.airTime = 0;

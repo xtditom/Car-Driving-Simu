@@ -143,7 +143,7 @@ export class Session implements Mode {
 
     if (this.state !== 'run') return;
     if (this.e.mode === 'trial') this.recorder.step(this.time, v);
-    this.drift?.step(v, dt, Math.abs(this.track.u) < r.hw[this.track.i]! + 1.2);
+    this.drift?.step(v, dt, Math.abs(this.track.u) < r.hw[this.track.i]! + 3);
     const off = Math.hypot(p.x - r.x[this.track.i]!, p.z - r.z[this.track.i]!); this.away = off > r.hw[this.track.i]! + 45 ? this.away + dt : 0;
     const vel = v.body.linvel(), along = vel.x * r.tx[this.track.i]! + vel.z * r.tz[this.track.i]!; this.wrong = along < -4 ? this.wrong + dt : 0;
     if (this.e.trapAt) this.trapSpeed = v.speed * 3.6;
