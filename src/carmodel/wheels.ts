@@ -1,5 +1,5 @@
 import { lerp } from '../core/math';
-import { M, norm, cross, sub, Soup, type Mat, type V3 } from './soup';
+import { M, norm, cross, sub, Soup, TAG, type Mat, type V3 } from './soup';
 
 export interface WheelSpec { r: number; width: number; rimR: number; style: number; tread: 'road' | 'sport' | 'chunky'; detail: number; }
 
@@ -111,7 +111,7 @@ export function buildWheel(w: WheelSpec): Soup {
 export function buildBrake(rimR: number, width: number, calliper: V3, front: boolean): Soup {
   const s = new Soup(), r = rimR * 0.82, x = width * 0.06;
   s.lathe([0, 0, 0], [[x - 0.012, r * 0.5], [x - 0.012, r], [x + 0.012, r], [x + 0.012, r * 0.52], [x + 0.03, r * 0.5], [x + 0.03, 0]], M.disc, 30);
-  const m: Mat = { c: calliper, metal: 0.1, rough: 0.35 };
+  const m: Mat = { c: calliper, metal: 0.1, rough: 0.35, rim: TAG.caliper };
   const a0 = front ? Math.PI * 0.32 : -Math.PI * 0.3, rows: V3[][] = [];
   for (let i = 0; i <= 6; i++) {
     const a = a0 + lerp(0, front ? 0.95 : 0.7, i / 6), c = Math.cos(a), q = Math.sin(a), R0 = r * 0.66, R1 = r * 1.06, e = i === 0 || i === 6 ? 0.012 : 0;

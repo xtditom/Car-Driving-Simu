@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { CarVisual } from '../carmodel/car';
 import { CARS, carById } from '../data/cars';
+import { stockStyle, type Styling } from '../data/setup';
 import { QUALITY, type QualityName } from '../data/quality';
+import { Showroom, wallSign, type Focus } from '../render/showroom';
 import { Stage } from '../render/stage';
 
 const qs = new URLSearchParams(location.search);
@@ -12,14 +14,14 @@ floor.receiveShadow = true;
 stage.scene.add(floor);
 let car: CarVisual | null = null;
 const timing: Record<string, number> = {};
-function shot(o: { id: string; a?: number; h?: number; d?: number; fov?: number; detail?: number; paint?: number; time?: number; lamps?: number; ty?: number; finish?: string; steer?: number }) {
+function shot(o: { id: string; a?: number; h?: number; d?: number; fov?: number; detail?: number; paint?: number; time?: number; lamps?: number; ty?: number; style?: Partial<Styling>; steer?: number }) {
   car?.dispose();
   const def = carById(o.id), t = performance.now();
-  car = new CarVisual(o.id, o.detail ?? 1, { paint: def.paints[o.paint ?? 0]!, finish: (o.finish as 'gloss') ?? 'metallic', rim: '#b4b7ba' }, true);
-  car.mats.setLook({ paint: def.paints[o.paint ?? 0]!, finish: (o.finish as 'gloss') ?? 'metallic', rim: car.geo.style.rim.color });
+  const st: Styling = { ...stockStyle(def), paint: def.paints[o.paint ?? 0]!, ...o.style };
+  car = new CarVisual(o.id, o.detail ?? 1, st, true);
   timing[o.id] = performance.now() - t;
-  car.node.position.y = def.physics.cgHeight;
-  for (let i = 0; i < 4; i++) car.setWheel(i, (i < 2 ? def.physics.radiusF : def.physics.radiusR) - def.physics.cgHeight, i < 2 ? (o.steer ?? 0) : 0, 0.3);
+  car.pose(st, o.steer ?? 0);
+  car.setDials(0.45, 0.3); car.setGlow(0.5);
   car.mats.lamps.set([0, 6, 3, 1.2, 0, 0, 0, 0, 2].map((v) => v * (o.lamps ?? 0.25)));
   stage.scene.add(car.node);
   const a = ((o.a ?? 35) * Math.PI) / 180, d = o.d ?? 6.2, c = stage.camera;
@@ -29,6 +31,17 @@ function shot(o: { id: string; a?: number; h?: number; d?: number; fov?: number;
   stage.sky.time = o.time ?? 15.4;
   stage.sky.snap();
   stage.render(0.016, new THREE.Vector3(0, 0, 0), true);
-  return { tris: car.geo.triangles, ms: Math.round(timing[o.id]!), calls: stage.pipeline.calls };
+  return { tris: car.triangles, ms: Math.round(timing[o.id]!), calls: stage.pipeline.calls };
 }
-Object.assign(window, { __mr: { shot, stage, CARS }, __ready: true });
+let room: Showroom | null = null;
+function depot(o: { id: string; focus?: Focus; style?: Partial<Styling>; yaw?: number }) {
+  room ??= new Showroom(stage, stage.quality, wallSign());
+  const t = performance.now();
+  room.show(o.id, { ...stockStyle(carById(o.id)), ...o.style }); room.focus(o.focus ?? 'all');
+  const ms = performance.now() - t, drag = { x: 0, y: 0, wheel: 0 };
+  if (o.yaw) drag.x = -o.yaw / 0.006;
+  stage.skipDraw = true; for (let i = 0; i < 80; i++) room.update(0.05, drag, { x: 0, y: 0 }); stage.skipDraw = false;
+  room.update(0.02, drag, { x: 0, y: 0 });
+  return { ms, calls: stage.pipeline.calls, tris: stage.pipeline.triangles };
+}
+Object.assign(window, { __mr: { shot: (o: Parameters<typeof shot>[0] & Parameters<typeof depot>[0]) => (o.focus ? depot(o) : shot(o)), stage, CARS }, __ready: true });

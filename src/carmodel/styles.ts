@@ -6,7 +6,7 @@ import type { Mat, V3 } from './soup';
 export interface CarStyle {
   body: Omit<BodyDef, 'ohF'>;
   cabin: CabinDef;
-  rim: { style: number; tread: 'road' | 'sport' | 'chunky'; ratio: number; width: number; widthR?: number; color: string };
+  rim: { style: number; tread: 'road' | 'sport' | 'chunky'; ratio: number; width: number; widthR?: number };
   seat: Mat;
   rearSeats: boolean;
   wheel: 'round' | 'flat';
@@ -32,7 +32,7 @@ export const STYLES: Record<string, CarStyle> = {
       nose: [0.5, 3.2, 3, 0.5], tail: [0.3, 5, 8, 0.62],
     },
     cabin: { cowl: 1.02, wsTop: 0.24, rwTop: -1.42, rwBase: -1.74, drop: 0.05, inset: 0.93, tumble: 0.8, bow: [0.17, 0.09], bulge: [0.045, 0.02], side: { front: 0.66, b: -0.36, rear: [-1.32, -1.2], c: 0.0 } },
-    rim: { style: 0, tread: 'road', ratio: 0.66, width: 0.185, color: '#aeb4b7' }, seat: M.cloth, rearSeats: true, wheel: 'round', caliper: grey,
+    rim: { style: 0, tread: 'road', ratio: 0.66, width: 0.185 }, seat: M.cloth, rearSeats: true, wheel: 'round', caliper: grey,
     detail(k) {
       k.both(() => {
         k.panel('front', [[0.42, 0.66], [0.77, 0.7]], [[0.44, 0.8], [0.6, 0.835], [0.74, 0.84]], M.gloss, 0.004, 9, 5);
@@ -67,7 +67,7 @@ export const STYLES: Record<string, CarStyle> = {
       nose: [0.5, 3.4, 3.4, 0.48], tail: [0.34, 4, 4.5, 0.66],
     },
     cabin: { cowl: 0.98, wsTop: 0.12, rwTop: -1.02, rwBase: -1.76, drop: 0.06, inset: 0.92, tumble: 0.77, bow: [0.16, 0.12], side: { front: 0.6, b: -0.36, rear: [-1.42, -1.02], c: 0.34 }, frame: M.chrome },
-    rim: { style: 1, tread: 'road', ratio: 0.69, width: 0.225, color: '#a7abae' }, seat: M.cloth, rearSeats: true, wheel: 'round', caliper: grey,
+    rim: { style: 1, tread: 'road', ratio: 0.69, width: 0.225 }, seat: M.cloth, rearSeats: true, wheel: 'round', caliper: grey,
     detail(k) {
       k.both(() => {
         k.panel('front', [[0.4, 0.655], [0.84, 0.69]], [[0.41, 0.75], [0.66, 0.785], [0.82, 0.8]], M.gloss, 0.004, 10, 4);
@@ -98,7 +98,7 @@ export const STYLES: Record<string, CarStyle> = {
       nose: [0.42, 3, 3, 0.5], tail: [0.45, 3, 2.8, 0.56], dip: [0.05, 0.01],
     },
     cabin: { cowl: 0.56, wsTop: -0.02, rwTop: -0.72, rwBase: -1.72, drop: 0.045, inset: 0.86, tumble: 0.76, bow: [0.14, 0.18], bulge: [0.03, 0.05], round: 0.075, crown: 0.055, side: { front: 0.36, b: null, rear: [-1.3, -0.82], c: 0.4, pillar: 0.03 }, frame: M.chrome },
-    rim: { style: 2, tread: 'road', ratio: 0.64, width: 0.165, color: '#d7d9da' }, seat: M.tan, rearSeats: false, wheel: 'round', caliper: grey, metallic: 0.1,
+    rim: { style: 2, tread: 'road', ratio: 0.64, width: 0.165 }, seat: M.tan, rearSeats: false, wheel: 'round', caliper: grey, metallic: 0.1,
     detail(k) {
       k.both(() => {
         k.roundel('front', 0.55, 0.625, 0.085, M.head, M.chrome, 0.1, 0.014, true, PAINT); k.roundel('front', 0.36, 0.5, 0.04, M.amber, M.chrome, 0.012, 0.008);
@@ -124,7 +124,7 @@ export const STYLES: Record<string, CarStyle> = {
       nose: [0.34, 4.6, 5, 0.72], tail: [0.12, 6, 8, 0.8],
     },
     cabin: { cowl: 1.14, wsTop: 0.5, rwTop: -0.9, rwBase: -1.06, drop: 0.03, inset: 0.93, tumble: 0.83, bow: [0.14, 0.02], bulge: [0.03, 0.004], round: 0.075, side: { front: 0.84, b: -0.02, rear: [-0.86, -0.82] } },
-    rim: { style: 3, tread: 'chunky', ratio: 0.6, width: 0.255, color: '#8f9396' }, seat: M.cloth, rearSeats: true, wheel: 'round', caliper: grey, bed: { l0: -1.16, l1: -2.62, floor: 0.72 },
+    rim: { style: 3, tread: 'chunky', ratio: 0.6, width: 0.255 }, seat: M.cloth, rearSeats: true, wheel: 'round', caliper: grey, bed: { l0: -1.16, l1: -2.62, floor: 0.72 },
     detail(k) {
       k.both(() => {
         k.panel('front', [[0.6, 0.83], [0.9, 0.84]], [[0.6, 1.05], [0.88, 1.06]], M.gloss, 0.004, 7, 5); k.panel('front', [[0.64, 0.95], [0.84, 0.95]], [[0.64, 1.02], [0.84, 1.025]], M.head, 0.012, 5, 3); k.panel('front', [[0.64, 0.87], [0.84, 0.87]], [[0.64, 0.925], [0.84, 0.925]], M.head, 0.012, 5, 3);
@@ -153,7 +153,7 @@ export const STYLES: Record<string, CarStyle> = {
       nose: [0.26, 5, 5.5, 0.8], tail: [0.14, 6, 8, 0.8],
     },
     cabin: { cowl: 0.86, wsTop: 0.42, rwTop: -1.9, rwBase: -2.02, drop: 0.02, inset: 0.95, tumble: 0.88, bow: [0.08, 0.02], bulge: [0.015, 0.003], round: 0.07, crown: 0.03, side: { front: 0.6, b: -0.3, rear: [-1.78, -1.76], c: 0.6 }, roofMat: { c: [0.55, 0.54, 0.5], metal: 0, rough: 0.4 }, privacy: true },
-    rim: { style: 3, tread: 'chunky', ratio: 0.58, width: 0.265, color: '#2a2c2e' }, seat: M.tan, rearSeats: true, wheel: 'round', caliper: grey, metallic: 0.15,
+    rim: { style: 3, tread: 'chunky', ratio: 0.58, width: 0.265 }, seat: M.tan, rearSeats: true, wheel: 'round', caliper: grey, metallic: 0.15,
     detail(k) {
       const arch = (c: number): [number, number][] => Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (i / 12); return [c + Math.cos(a) * 0.55, 0.42 + Math.min(1, Math.sin(a) * 1.12) * 0.55]; });
       k.both(() => {
@@ -171,7 +171,7 @@ export const STYLES: Record<string, CarStyle> = {
       k.panel('front', [[-0.86, 0.52], [0.86, 0.52]], [[-0.86, 0.72], [0.86, 0.72]], clad, 0.055, 14, 3); k.plate('front', 0.655, 0, 0.24); k.trim.box([0, 0.6, -2.27], [0.22, 0.05, 0.05], M.steel, 0.02);
       k.panel('rear', [[-0.88, 0.52], [0.88, 0.52]], [[-0.88, 0.7], [0.88, 0.7]], clad, 0.05, 14, 3); k.plate('rear', 0.61, -0.5, 0.22); k.seam('rear', [[-0.72, 1.15], [-0.72, 0.72], [0.72, 0.72], [0.72, 1.15]], 0.012);
       k.seam('top', [[0.95, -0.74], [1.98, -0.7]]); k.seam('top', [[0.95, 0.74], [1.98, 0.7]]); k.wipers(); k.trim.box([0.62, 1.34, -0.62], [0.0, 0.0, 0.0], M.black);
-      k.trim.tube([[0.93, 1.12, -1.0], [0.98, 1.16, -0.95], [0.965, 1.25, -0.82], [0.88, 1.86, -0.44]], 0.032, M.black, 8); k.trim.box([0.875, 1.93, -0.44], [0.045, 0.06, 0.05], M.black, 0.015); k.louvres(1.6, 1.3, 0.2, 0.5, 4, M.black);
+      k.trim.tube([[0.93, 1.12, -1.0], [0.98, 1.16, -0.95], [0.965, 1.25, -0.82], [0.88, 1.86, -0.44]], 0.032, M.black, 8); k.trim.box([0.875, 1.93, -0.44], [0.045, 0.06, 0.05], M.black, 0.015); if (k.ownHood) k.louvres(1.6, 1.3, 0.2, 0.5, 4, M.black);
     },
   },
 
@@ -183,14 +183,14 @@ export const STYLES: Record<string, CarStyle> = {
       nose: [0.52, 3.2, 3, 0.38], tail: [0.32, 5, 7, 0.6],
     },
     cabin: { cowl: 0.62, wsTop: -0.16, rwTop: -0.82, rwBase: -1.52, drop: 0.045, inset: 0.89, tumble: 0.77, bow: [0.16, 0.14], bulge: [0.025, 0.025], round: 0.055, side: { front: 0.34, b: null, rear: [-1.05, -0.8], c: 0.02 } },
-    rim: { style: 4, tread: 'sport', ratio: 0.71, width: 0.235, widthR: 0.265, color: '#c8a24a' }, seat: redSeat, rearSeats: false, wheel: 'flat', caliper: red,
+    rim: { style: 4, tread: 'sport', ratio: 0.71, width: 0.235, widthR: 0.265 }, seat: redSeat, rearSeats: false, wheel: 'flat', caliper: red,
     detail(k) {
       k.both(() => {
         k.panel('front', [[0.4, 0.545], [0.78, 0.575]], [[0.42, 0.615], [0.6, 0.655], [0.77, 0.675]], M.gloss, 0.004, 9, 4); k.roundel('front', 0.52, 0.592, 0.032, M.head, M.steel, 0.012, 0.004); k.roundel('front', 0.62, 0.608, 0.032, M.head, M.steel, 0.012, 0.004);
         k.panel('front', [[0.7, 0.595], [0.775, 0.603]], [[0.7, 0.645], [0.765, 0.655]], M.amber, 0.01, 3, 3); k.lens('front', [[0.4, 0.54], [0.785, 0.57]], [[0.42, 0.62], [0.6, 0.66], [0.775, 0.68]], 0.018);
         k.panel('front', [[0.52, 0.2], [0.76, 0.24]], [[0.56, 0.38], [0.76, 0.42]], M.gap, 0.003, 5, 4); k.roundel('front', 0.66, 0.32, 0.038, M.drl, M.black, 0.01);
         k.roundel('rear', 0.62, 0.71, 0.062, M.tail, M.gloss, 0.014, 0.01); k.roundel('rear', 0.46, 0.71, 0.05, M.tail, M.gloss, 0.014, 0.01); k.panel('rear', [[0.7, 0.665], [0.765, 0.67]], [[0.7, 0.745], [0.76, 0.745]], M.amber, 0.012, 5, 4); k.panel('rear', [[0.3, 0.68], [0.38, 0.68]], [[0.3, 0.74], [0.38, 0.74]], M.reverse, 0.008, 3, 3);
-        k.door(0.38, -0.72, 0.28, 0.04); k.handle(-0.6, 0.73); k.mirror(0.32, PAINT, 0.92); k.louvres(1.34, 1.06, 0.22, 0.5, 5, M.gap);
+        k.door(0.38, -0.72, 0.28, 0.04); k.handle(-0.6, 0.73); k.mirror(0.32, PAINT, 0.92); if (k.ownHood) k.louvres(1.34, 1.06, 0.22, 0.5, 5, M.gap);
         k.panel('side', [[0.72, 0.36], [0.64, 0.36]], [[0.76, 0.52], [0.66, 0.52]], M.gap, 0.002, 2, 3);
       });
       k.grille([[-0.46, 0.18], [0.46, 0.18]], [[-0.5, 0.42], [0.5, 0.42]], 0, M.black, M.gap); k.panel('front', [[-0.42, 0.21], [0.42, 0.21]], [[-0.42, 0.37], [0.42, 0.37]], M.silver, 0.004, 14, 1); for (let i = 0; i < 6; i++) k.strip('front', [[-0.42, 0.225 + i * 0.026], [0.42, 0.225 + i * 0.026]], 0.009, M.black, 0.008);
@@ -210,7 +210,7 @@ export const STYLES: Record<string, CarStyle> = {
       nose: [0.2, 4.2, 4.5, 0.62], tail: [0.2, 4.6, 5, 0.68],
     },
     cabin: { cowl: 0.42, wsTop: -0.22, rwTop: -0.9, rwBase: -1.96, drop: 0.04, inset: 0.87, tumble: 0.8, bow: [0.14, 0.06], bulge: [0.02, 0.02], round: 0.065, crown: 0.045, side: { front: 0.2, b: null, rear: [-1.12, -0.9] }, frame: M.chrome },
-    rim: { style: 5, tread: 'sport', ratio: 0.62, width: 0.25, widthR: 0.31, color: '#5a5d60' }, seat: M.cloth, rearSeats: true, wheel: 'round', caliper: grey, metallic: 0.3,
+    rim: { style: 5, tread: 'sport', ratio: 0.62, width: 0.25, widthR: 0.31 }, seat: M.cloth, rearSeats: true, wheel: 'round', caliper: grey, metallic: 0.3,
     detail(k) {
       const front = -k.sh.endL(0.3, 0.44, 1), rear = -k.sh.endL(0.3, 0.46, -1);
       k.both(() => {
@@ -219,15 +219,12 @@ export const STYLES: Record<string, CarStyle> = {
         k.panel('front', [[0.6, 0.35], [0.78, 0.36]], [[0.6, 0.41], [0.78, 0.42]], M.amber, 0.008, 4, 2);
         k.door(0.26, -0.86, 0.32, 0.02); k.handle(-0.7, 0.8, M.chrome); k.mirror(0.2, M.chrome, 0.85, 0.05); k.exhaust(0.6, 0.27, 0.036, M.chrome, -2.36); k.exhaust(0.5, 0.27, 0.036, M.chrome, -2.36);
         k.trim.tube([[0, 0.5, front - 0.05], [0.6, 0.5, front - 0.04], [0.84, 0.5, front + 0.02], [0.93, 0.505, front + 0.26]], 0.038, M.chrome, 8); k.trim.tube([[0, 0.53, rear + 0.05], [0.6, 0.53, rear + 0.04], [0.86, 0.53, rear - 0.02], [0.95, 0.535, rear - 0.28]], 0.038, M.chrome, 8);
-        // Twin stripes.
-        const top: V3[] = []; for (let i = 0; i <= 26; i++) { const l = 0.5 + (k.sh.lF - 0.56) * (i / 26); if (l < k.sh.lF - 0.03) top.push([0.17, k.sh.topY(l, 0.17), -l]); } if (k.detail > 0.3) k.ribbon(top, 0.17, { c: [0.5, 0.49, 0.45], metal: 0, rough: 0.28 }, [0, 1, 0], 0.003);
-        const tail: V3[] = []; for (let i = 0; i <= 6; i++) { const l = -2.0 - 0.36 * (i / 6); tail.push([0.17, k.sh.topY(l, 0.17), -l]); } if (k.detail > 0.3) k.ribbon(tail, 0.17, { c: [0.5, 0.49, 0.45], metal: 0, rough: 0.28 }, [0, 1, 0], 0.003);
         k.panel('side', [[-1.2, 0.62], [-1.34, 0.62]], [[-1.12, 0.78], [-1.28, 0.78]], M.gap, 0.002, 2, 3);
       });
       k.panel('front', [[-0.86, 0.58], [0.86, 0.58]], [[-0.86, 0.78], [0.86, 0.78]], M.gap, 0.002, 18, 3); for (let i = 0; i < 6; i++) k.strip('front', [[-0.46, 0.6 + i * 0.032], [0.46, 0.6 + i * 0.032]], 0.01, M.steel, 0.01); k.strip('front', [[-0.87, 0.575], [0.87, 0.575], [0.87, 0.785], [-0.87, 0.785], [-0.87, 0.575]], 0.02, M.chrome, 0.012);
       k.panel('rear', [[-0.88, 0.66], [0.88, 0.66]], [[-0.87, 0.81], [0.87, 0.81]], M.gloss, 0.004, 16, 3); k.badge('rear', 0.735, gold, 0.034); k.plate('rear', 0.42); k.panel('front', [[-0.5, 0.36], [0.5, 0.36]], [[-0.55, 0.43], [0.55, 0.43]], M.gap, 0.003, 10, 2);
       // Bonnet scoop.
-      const y = k.sh.topC(1.25); k.pod([0, y - 0.01, -1.12], [0.3, 0.085, 0.42], PAINT, 1, null, 4); k.trim.box([0, y + 0.028, -1.53], [0.2, 0.022, 0.012], M.gap); k.wipers(); k.lip(-2.36, 0.8, 0.05, 0.16);
+      const y = k.sh.topC(1.25); if (k.ownHood) { k.pod([0, y - 0.01, -1.12], [0.3, 0.085, 0.42], PAINT, 1, null, 4); k.trim.box([0, y + 0.028, -1.53], [0.2, 0.022, 0.012], M.gap); } k.wipers(); k.lip(-2.36, 0.8, 0.05, 0.16);
       k.seam('top', [[0.46, -0.78], [2.24, -0.8]]); k.seam('top', [[0.46, 0.78], [2.24, 0.8]]); k.seam('top', [[-2.0, -0.72], [-2.28, -0.74]]); k.seam('top', [[-2.0, 0.72], [-2.28, 0.74]]);
     },
   },
@@ -240,7 +237,7 @@ export const STYLES: Record<string, CarStyle> = {
       nose: [0.42, 3.8, 3.6, 0.5], tail: [0.24, 6, 9, 0.66],
     },
     cabin: { cowl: 0.94, wsTop: 0.2, rwTop: -1.36, rwBase: -1.7, drop: 0.05, inset: 0.93, tumble: 0.81, bow: [0.14, 0.05], bulge: [0.03, 0.01], side: { front: 0.6, b: -0.42, rear: [-1.36, -1.22], c: 0.24 } },
-    rim: { style: 6, tread: 'sport', ratio: 0.66, width: 0.235, color: '#e8e8e4' }, seat: redSeat, rearSeats: false, wheel: 'flat', caliper: gold, metallic: 0.0,
+    rim: { style: 6, tread: 'sport', ratio: 0.66, width: 0.235 }, seat: redSeat, rearSeats: false, wheel: 'flat', caliper: gold, metallic: 0.0,
     detail(k) {
       const flap: Mat = { c: [0.5, 0.03, 0.02], metal: 0, rough: 0.7 };
       k.both(() => {
@@ -248,9 +245,8 @@ export const STYLES: Record<string, CarStyle> = {
         k.panel('front', [[0.5, 0.28], [0.72, 0.31]], [[0.52, 0.46], [0.72, 0.5]], M.gap, 0.003, 5, 4); k.roundel('front', 0.61, 0.39, 0.055, M.drl, M.black, 0.012);
         k.roundel('front', 0.34, 0.75, 0.08, M.drl, M.black, 0.09, 0.01, true, M.black); k.roundel('front', 0.13, 0.765, 0.08, M.drl, M.black, 0.09, 0.01, true, M.black);
         k.panel('rear', [[0.52, 0.72], [0.72, 0.72]], [[0.54, 0.888], [0.71, 0.888]], M.gloss, 0.006, 9, 6); k.roundel('rear', 0.64, 0.845, 0.045, M.tail, null, 0.014); k.roundel('rear', 0.64, 0.775, 0.036, M.amber, null, 0.014); k.roundel('rear', 0.565, 0.775, 0.026, M.reverse, null, 0.014);
-        k.door(0.64, -0.38, 0.36); k.handle(-0.24, 0.84); k.mirror(0.56); k.louvres(1.42, 1.12, 0.2, 0.5, 4, M.gap); k.skirt(0.84, -0.84, 0.2, 0.04, PAINT, 0.08);
+        k.door(0.64, -0.38, 0.36); k.handle(-0.24, 0.84); k.mirror(0.56); if (k.ownHood) k.louvres(1.42, 1.12, 0.2, 0.5, 4, M.gap); k.skirt(0.84, -0.84, 0.2, 0.04, PAINT, 0.08);
         for (const l of [0.8, -1.72]) k.trim.box([0.74, 0.26, -l], [0.13, 0.14, 0.006], flap, 0.003); k.panel('side', [[-0.84, 0.46], [-0.95, 0.46]], [[-0.8, 0.64], [-0.92, 0.66]], M.gap, 0.003, 2, 3);
-        const st: Mat = { c: [0.55, 0.03, 0.02], metal: 0, rough: 0.35 }; if (k.detail > 0.3) { k.strip('side', [[0.82, 0.66], [-0.86, 0.72]], 0.07, st, 0.0035); k.strip('side', [[0.82, 0.58], [-0.86, 0.64]], 0.028, { ...st, c: [0.02, 0.05, 0.12] }, 0.0035); }
         k.trim.box([0.55, 0.62, -k.sh.lF - 0.0], [0.0, 0.0, 0.0], M.black);
       });
       k.grille([[-0.4, 0.3], [0.4, 0.3]], [[-0.4, 0.5], [0.4, 0.5]], 4); k.panel('front', [[-0.4, 0.6], [0.4, 0.6]], [[-0.4, 0.68], [0.4, 0.68]], M.gap, 0.003, 10, 2); k.plate('front', 0.55, 0, 0.22); k.plate('rear', 0.62); k.badge('rear', 0.84, [0.02, 0.08, 0.3], 0.028);
@@ -270,7 +266,7 @@ export const STYLES: Record<string, CarStyle> = {
       nose: [0.62, 2.9, 2.5, 0.36], tail: [0.44, 3.4, 3, 0.54],
     },
     cabin: { cowl: 0.78, wsTop: 0.02, rwTop: -0.62, rwBase: -1.92, drop: 0.035, inset: 0.86, tumble: 0.76, bow: [0.18, 0.16], bulge: [0.03, 0.06], round: 0.07, crown: 0.055, side: { front: 0.46, b: null, rear: [-1.12, -0.74] } },
-    rim: { style: 7, tread: 'sport', ratio: 0.74, width: 0.245, widthR: 0.305, color: '#2b2d30' }, seat: M.cloth, rearSeats: false, wheel: 'flat', caliper: gold,
+    rim: { style: 7, tread: 'sport', ratio: 0.74, width: 0.245, widthR: 0.305 }, seat: M.cloth, rearSeats: false, wheel: 'flat', caliper: gold,
     detail(k) {
       k.both(() => {
         k.panel('front', [[0.5, 0.52], [0.66, 0.49], [0.78, 0.53]], [[0.5, 0.6], [0.63, 0.665], [0.76, 0.66]], M.gloss, 0.004, 9, 6); for (const [x, y] of [[0.575, 0.6], [0.685, 0.605], [0.575, 0.545], [0.685, 0.545]]) k.roundel('front', x!, y!, 0.024, x! > 0.6 ? M.head : M.head, M.steel, 0.01, 0.003); k.strip('front', [[0.51, 0.572], [0.75, 0.578]], 0.01, M.drl, 0.012); k.lens('front', [[0.49, 0.515], [0.66, 0.485], [0.79, 0.525]], [[0.49, 0.605], [0.63, 0.67], [0.77, 0.665]], 0.02);
@@ -293,7 +289,7 @@ export const STYLES: Record<string, CarStyle> = {
       nose: [0.55, 3, 2.9, 0.44], tail: [0.42, 3.4, 3.2, 0.6],
     },
     cabin: { cowl: 0.62, wsTop: -0.2, rwTop: -0.92, rwBase: -2.08, drop: 0.05, inset: 0.86, tumble: 0.75, bow: [0.18, 0.16], bulge: [0.03, 0.045], round: 0.065, crown: 0.05, side: { front: 0.3, b: null, rear: [-1.34, -0.94], c: 0.3, pillar: 0.02 }, frame: M.chrome },
-    rim: { style: 8, tread: 'sport', ratio: 0.75, width: 0.26, widthR: 0.3, color: '#8d9194' }, seat: creamSeat, rearSeats: true, wheel: 'round', caliper: red,
+    rim: { style: 8, tread: 'sport', ratio: 0.75, width: 0.26, widthR: 0.3 }, seat: creamSeat, rearSeats: true, wheel: 'round', caliper: red,
     detail(k) {
       const g0: [number, number][] = [[-0.42, 0.3], [-0.25, 0.235], [0.25, 0.235], [0.42, 0.3]], g1: [number, number][] = [[-0.4, 0.56], [-0.26, 0.615], [0.26, 0.615], [0.4, 0.56]];
       k.both(() => {
@@ -303,7 +299,7 @@ export const STYLES: Record<string, CarStyle> = {
         k.door(0.34, -0.9, 0.27, 0.05); k.handle(-0.76, 0.76, M.chrome, true); k.mirror(0.26, PAINT, 1, 0.08); k.exhaust(0.6, 0.27, 0.044, M.chrome, undefined, 1.5); k.panel('side', [[0.78, 0.5], [0.6, 0.52]], [[0.82, 0.66], [0.56, 0.64]], M.gap, 0.003, 4, 3); k.strip('side', [[0.8, 0.6], [0.36, 0.585]], 0.016, M.chrome, 0.008);
       });
       k.grille(g0, g1, 17, M.chrome, M.gap, true, 0.006); k.strip('front', [...g0, ...[...g1].reverse(), g0[0]!], 0.022, M.chrome, 0.016); k.badge('front', 0.665, [0.02, 0.18, 0.15], 0.024); k.plate('rear', 0.52); k.badge('rear', 0.76, [0.02, 0.18, 0.15], 0.024);
-      k.strip('rear', [[-0.42, 0.718], [0.42, 0.718]], 0.012, M.chrome, 0.008); k.seam('top', [[0.62, -0.66], [1.5, -0.6], [2.06, -0.34], [2.1, 0], [2.06, 0.34], [1.5, 0.6], [0.62, 0.66]]); k.louvres(1.36, 1.08, 0.3, 0.52, 4, M.gap); k.wipers();
+      k.strip('rear', [[-0.42, 0.718], [0.42, 0.718]], 0.012, M.chrome, 0.008); k.seam('top', [[0.62, -0.66], [1.5, -0.6], [2.06, -0.34], [2.1, 0], [2.06, 0.34], [1.5, 0.6], [0.62, 0.66]]); if (k.ownHood) k.louvres(1.36, 1.08, 0.3, 0.52, 4, M.gap); k.wipers();
       k.splitter(true, 0.115, 0.03, 0.82, M.carbon); k.splitter(false, 0.15, 0.015, 0.76, M.carbon, 0.35, 0.02); k.skirt(0.98, -0.98, 0.125, 0.03, M.carbon, 0.04); k.lip(-2.2, 0.7, 0.03, 0.16);
     },
   },
@@ -316,7 +312,7 @@ export const STYLES: Record<string, CarStyle> = {
       nose: [0.7, 3, 2.7, 0.26], tail: [0.22, 5, 4.5, 0.56],
     },
     cabin: { cowl: 1.02, wsTop: 0.04, rwTop: -0.46, rwBase: -1.72, drop: 0.035, inset: 0.8, tumble: 0.72, bow: [0.24, 0.1], bulge: [0.02, 0.02], round: 0.055, crown: 0.05, rear: 'panel', side: { front: 0.62, b: null, rear: [-0.72, -0.42] }, roofMat: M.gloss },
-    rim: { style: 9, tread: 'sport', ratio: 0.77, width: 0.25, widthR: 0.33, color: '#1b1c1e' }, seat: redSeat, rearSeats: false, wheel: 'flat', caliper: red,
+    rim: { style: 9, tread: 'sport', ratio: 0.77, width: 0.25, widthR: 0.33 }, seat: redSeat, rearSeats: false, wheel: 'flat', caliper: red,
     detail(k) {
       k.both(() => {
         k.panel('front', [[0.42, 0.4], [0.82, 0.46]], [[0.5, 0.455], [0.82, 0.545]], M.gloss, 0.004, 10, 4); k.strip('front', [[0.44, 0.41], [0.66, 0.448], [0.81, 0.535]], 0.013, M.drl, 0.011); k.strip('front', [[0.66, 0.448], [0.815, 0.475]], 0.013, M.drl, 0.011); k.panel('front', [[0.56, 0.448], [0.64, 0.462]], [[0.57, 0.468], [0.65, 0.49]], M.head, 0.011, 4, 2); k.panel('front', [[0.69, 0.474], [0.78, 0.49]], [[0.7, 0.492], [0.78, 0.51]], M.head, 0.011, 4, 2); k.lens('front', [[0.415, 0.395], [0.825, 0.455]], [[0.5, 0.46], [0.825, 0.55]], 0.017);
@@ -342,7 +338,7 @@ export const STYLES: Record<string, CarStyle> = {
       nose: [0.66, 3.2, 2.6, 0.28], tail: [0.34, 4, 3.4, 0.54],
     },
     cabin: { cowl: 1.12, wsTop: 0.16, rwTop: -0.52, rwBase: -2.0, drop: 0.04, inset: 0.72, tumble: 0.72, bow: [0.3, 0.26], bulge: [0.035, 0.06], round: 0.085, crown: 0.075, side: { front: 0.62, b: null, rear: [-0.98, -0.52] }, roofMat: M.gloss, rear: 'glass', privacy: true },
-    rim: { style: 10, tread: 'sport', ratio: 0.78, width: 0.26, widthR: 0.33, color: '#303338' }, seat: { c: [0.05, 0.08, 0.075], metal: 0, rough: 0.7 }, rearSeats: false, wheel: 'flat', caliper: [0.15, 0.6, 0.45],
+    rim: { style: 10, tread: 'sport', ratio: 0.78, width: 0.26, widthR: 0.33 }, seat: { c: [0.05, 0.08, 0.075], metal: 0, rough: 0.7 }, rearSeats: false, wheel: 'flat', caliper: [0.15, 0.6, 0.45],
     detail(k) {
       const mint: V3 = [0.55, 1, 0.86], bar = k.light('drl', mint);
       k.both(() => {

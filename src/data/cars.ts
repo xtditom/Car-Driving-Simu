@@ -29,6 +29,9 @@ export interface CarDef {
   /** Factory paint choices, first is default. */
   paints: string[];
   rim: number;
+  rimColor: string;
+  /** Pattern and colour the factory paints on. */
+  stripe?: [number, string];
 }
 
 type Curve = readonly (readonly [number, number])[];
@@ -62,9 +65,9 @@ const RAW: CarDef[] = [
       gearKmh: gears(5, 48, 180), shiftTime: 0.24,
       tyre: { mu: 1.02, peakSlip: 0.11, peakAngle: 0.15, falloff: 0.35, terrain: 0.05 }, gripBalance: 1.06,
       susp: { freqF: 1.65, freqR: 1.75, dampF: 0.5, dampR: 0.5, travel: 0.2, arbF: 0.35, arbR: 0.5 },
-      brakes: { g: 1.15, biasFront: 0.68 }, steer: { lock: 36, rate: 1.05 }, dfF: 0, dfR: 0.02, driftAngle: 22,
+      brakes: { g: 0.92, biasFront: 0.68 }, steer: { lock: 36, rate: 1.05 }, dfF: 0, dfR: 0.02, driftAngle: 22,
     }),
-    sound: { cylinders: 4, lump: 0.1, body: 105, rasp: 0.35, whine: 0.1 }, paints: ['#e8b21a', '#d5dde0', '#1f6f8b', '#c33d2b', '#2f3437'], rim: 0,
+    sound: { cylinders: 4, lump: 0.1, body: 105, rasp: 0.35, whine: 0.1 }, paints: ['#e8b21a', '#d5dde0', '#1f6f8b', '#c33d2b', '#2f3437'], rim: 0, rimColor: '#aeb4b7',
   },
   {
     id: 'vale', make: 'Orrin', model: 'Vale', type: 'Family sedan', year: 2019, cls: 'D', price: 14000,
@@ -77,9 +80,9 @@ const RAW: CarDef[] = [
       gearKmh: gears(6, 50, 210), shiftTime: 0.24,
       tyre: { mu: 1.05, peakSlip: 0.11, peakAngle: 0.145, falloff: 0.35, terrain: 0.05 }, gripBalance: 1.07,
       susp: { freqF: 1.5, freqR: 1.6, dampF: 0.5, dampR: 0.5, travel: 0.2, arbF: 0.4, arbR: 0.45 },
-      brakes: { g: 1.15, biasFront: 0.67 }, steer: { lock: 36, rate: 1 }, dfF: 0.02, dfR: 0.04, driftAngle: 22,
+      brakes: { g: 0.94, biasFront: 0.67 }, steer: { lock: 36, rate: 1 }, dfF: 0.02, dfR: 0.04, driftAngle: 22,
     }),
-    sound: { cylinders: 4, lump: 0.05, body: 90, rasp: 0.2, whine: 0.15 }, paints: ['#2b4a63', '#b9c0c4', '#1c1f22', '#7a2226', '#e9e7df'], rim: 1,
+    sound: { cylinders: 4, lump: 0.05, body: 90, rasp: 0.2, whine: 0.15 }, paints: ['#2b4a63', '#b9c0c4', '#1c1f22', '#7a2226', '#e9e7df'], rim: 1, rimColor: '#a7abae',
   },
   {
     id: 'sorrel', make: 'Avelane', model: 'Sorrel 1800', type: 'Classic coupe', year: 1968, cls: 'D', price: 19000,
@@ -92,9 +95,9 @@ const RAW: CarDef[] = [
       gearKmh: gears(5, 52, 200), shiftTime: 0.28,
       tyre: { mu: 0.98, peakSlip: 0.13, peakAngle: 0.18, falloff: 0.18, terrain: 0.1 }, gripBalance: 1.03,
       susp: { freqF: 1.45, freqR: 1.45, dampF: 0.42, dampR: 0.42, travel: 0.2, arbF: 0.4, arbR: 0.2 },
-      brakes: { g: 1.02, biasFront: 0.64 }, steer: { lock: 38, rate: 0.95 }, dfF: -0.04, dfR: -0.02, driftAngle: 33,
+      brakes: { g: 0.88, biasFront: 0.64 }, steer: { lock: 38, rate: 0.95 }, dfF: -0.04, dfR: -0.02, driftAngle: 33,
     }),
-    sound: { cylinders: 6, lump: 0.12, body: 95, rasp: 0.6, whine: 0.05 }, paints: ['#8c2f1b', '#e6dfc8', '#2e5a4b', '#5b7f95', '#d9a441'], rim: 2,
+    sound: { cylinders: 6, lump: 0.12, body: 95, rasp: 0.6, whine: 0.05 }, paints: ['#8c2f1b', '#e6dfc8', '#2e5a4b', '#5b7f95', '#d9a441'], rim: 2, rimColor: '#d7d9da',
   },
   {
     id: 'drover', make: 'Hobb', model: 'Drover', type: 'Pickup', year: 2014, cls: 'D', price: 17000,
@@ -107,9 +110,9 @@ const RAW: CarDef[] = [
       gearKmh: gears(6, 42, 180), shiftTime: 0.3,
       tyre: { mu: 0.95, peakSlip: 0.13, peakAngle: 0.18, falloff: 0.22, terrain: 0.65 }, gripBalance: 1.08,
       susp: { freqF: 1.4, freqR: 1.6, dampF: 0.48, dampR: 0.45, travel: 0.3, arbF: 0.7, arbR: 0.4 },
-      brakes: { g: 1.05, biasFront: 0.64 }, steer: { lock: 36, rate: 0.9 }, dfF: 0, dfR: 0, driftAngle: 26,
+      brakes: { g: 0.82, biasFront: 0.64 }, steer: { lock: 36, rate: 0.9 }, dfF: 0, dfR: 0, driftAngle: 26,
     }),
-    sound: { cylinders: 8, lump: 0.45, body: 62, rasp: 0.25, whine: 0.1 }, paints: ['#5d6b3f', '#a6442b', '#d8d2c0', '#2c3a47', '#1f2123'], rim: 3,
+    sound: { cylinders: 8, lump: 0.45, body: 62, rasp: 0.25, whine: 0.1 }, paints: ['#5d6b3f', '#a6442b', '#d8d2c0', '#2c3a47', '#1f2123'], rim: 3, rimColor: '#8f9396',
   },
   {
     id: 'tarn', make: 'Hobb', model: 'Tarn', type: 'Off-road SUV', year: 2021, cls: 'C', price: 32000,
@@ -122,9 +125,9 @@ const RAW: CarDef[] = [
       gearKmh: gears(7, 40, 200), shiftTime: 0.2,
       tyre: { mu: 1.0, peakSlip: 0.13, peakAngle: 0.18, falloff: 0.2, terrain: 0.9 }, gripBalance: 1.07,
       susp: { freqF: 1.45, freqR: 1.5, dampF: 0.5, dampR: 0.5, travel: 0.32, arbF: 0.7, arbR: 0.6 },
-      brakes: { g: 1.1, biasFront: 0.62 }, steer: { lock: 38, rate: 0.95 }, dfF: 0, dfR: 0, driftAngle: 26,
+      brakes: { g: 0.86, biasFront: 0.62 }, steer: { lock: 38, rate: 0.95 }, dfF: 0, dfR: 0, driftAngle: 26,
     }),
-    sound: { cylinders: 6, lump: 0.1, body: 72, rasp: 0.3, whine: 0.2 }, paints: ['#c9c3ae', '#3a4b3f', '#d96a24', '#1d2022', '#6c8796'], rim: 3,
+    sound: { cylinders: 6, lump: 0.1, body: 72, rasp: 0.3, whine: 0.2 }, paints: ['#c9c3ae', '#3a4b3f', '#d96a24', '#1d2022', '#6c8796'], rim: 3, rimColor: '#2a2c2e',
   },
   {
     id: 'sway', make: 'Asagi', model: 'Sway', type: 'Drift coupe', year: 1999, cls: 'B', price: 41000,
@@ -137,9 +140,9 @@ const RAW: CarDef[] = [
       gearKmh: gears(6, 64, 250), shiftTime: 0.13,
       tyre: { mu: 1.24, peakSlip: 0.12, peakAngle: 0.165, falloff: 0.12, terrain: 0.05 }, gripBalance: 1.0,
       susp: { freqF: 2.1, freqR: 2.0, dampF: 0.55, dampR: 0.5, travel: 0.17, arbF: 0.55, arbR: 0.3 },
-      brakes: { g: 1.2, biasFront: 0.63 }, steer: { lock: 50, rate: 1.15 }, dfF: 0.06, dfR: 0.12, driftAngle: 42,
+      brakes: { g: 1.12, biasFront: 0.63 }, steer: { lock: 50, rate: 1.15 }, dfF: 0.06, dfR: 0.12, driftAngle: 42,
     }),
-    sound: { cylinders: 6, lump: 0.05, body: 88, rasp: 0.7, whine: 0.45 }, paints: ['#e7ecee', '#5b3fa0', '#d9482b', '#17191b', '#4aa3a2'], rim: 4,
+    sound: { cylinders: 6, lump: 0.05, body: 88, rasp: 0.7, whine: 0.45 }, paints: ['#e7ecee', '#5b3fa0', '#d9482b', '#17191b', '#4aa3a2'], rim: 4, rimColor: '#c8a24a',
   },
   {
     id: 'ironside', make: 'Brannock', model: 'Ironside', type: 'Muscle car', year: 1971, cls: 'B', price: 46000,
@@ -152,9 +155,9 @@ const RAW: CarDef[] = [
       gearKmh: gears(5, 78, 270), shiftTime: 0.22,
       tyre: { mu: 1.36, peakSlip: 0.13, peakAngle: 0.165, falloff: 0.22, terrain: 0.05 }, gripBalance: 1.04,
       susp: { freqF: 1.7, freqR: 1.7, dampF: 0.46, dampR: 0.44, travel: 0.19, arbF: 0.5, arbR: 0.25 },
-      brakes: { g: 1.12, biasFront: 0.66 }, steer: { lock: 40, rate: 0.95 }, dfF: 0, dfR: 0.05, driftAngle: 34,
+      brakes: { g: 1.22, biasFront: 0.66 }, steer: { lock: 40, rate: 0.95 }, dfF: 0, dfR: 0.05, driftAngle: 34,
     }),
-    sound: { cylinders: 8, lump: 0.75, body: 55, rasp: 0.55, whine: 0.05 }, paints: ['#1f2224', '#c4551c', '#7d1420', '#29557a', '#d8c23a'], rim: 5,
+    sound: { cylinders: 8, lump: 0.75, body: 55, rasp: 0.55, whine: 0.05 }, paints: ['#1f2224', '#c4551c', '#7d1420', '#29557a', '#d8c23a'], rim: 5, rimColor: '#5a5d60', stripe: [1, '#d4d2c8'],
   },
   {
     id: 'grit', make: 'Skell', model: 'Grit R4', type: 'Rally car', year: 2004, cls: 'A', price: 68000,
@@ -167,9 +170,9 @@ const RAW: CarDef[] = [
       gearKmh: gears(6, 62, 240), shiftTime: 0.09,
       tyre: { mu: 1.2, peakSlip: 0.13, peakAngle: 0.17, falloff: 0.15, terrain: 0.75 }, gripBalance: 1.02,
       susp: { freqF: 1.95, freqR: 1.95, dampF: 0.55, dampR: 0.55, travel: 0.28, arbF: 0.3, arbR: 0.5 },
-      brakes: { g: 1.25, biasFront: 0.6 }, steer: { lock: 42, rate: 1.2 }, dfF: 0.12, dfR: 0.3, driftAngle: 34,
+      brakes: { g: 1.1, biasFront: 0.6 }, steer: { lock: 42, rate: 1.2 }, dfF: 0.12, dfR: 0.3, driftAngle: 34,
     }),
-    sound: { cylinders: 4, lump: 0.35, body: 82, rasp: 0.9, whine: 0.7 }, paints: ['#f0eee6', '#1d4e89', '#e2412e', '#f2c21a', '#23272a'], rim: 6,
+    sound: { cylinders: 4, lump: 0.35, body: 82, rasp: 0.9, whine: 0.7 }, paints: ['#f0eee6', '#1d4e89', '#e2412e', '#f2c21a', '#23272a'], rim: 6, rimColor: '#e8e8e4', stripe: [5, '#c42a20'],
   },
   {
     id: 'tern', make: 'Calder', model: 'Tern', type: 'Sports car', year: 2018, cls: 'A', price: 82000,
@@ -182,9 +185,9 @@ const RAW: CarDef[] = [
       gearKmh: gears(7, 74, 300), shiftTime: 0.08,
       tyre: { mu: 1.3, peakSlip: 0.11, peakAngle: 0.14, falloff: 0.3, terrain: 0 }, gripBalance: 1.07,
       susp: { freqF: 2.2, freqR: 2.3, dampF: 0.6, dampR: 0.6, travel: 0.15, arbF: 0.5, arbR: 0.35 },
-      brakes: { g: 1.4, biasFront: 0.58 }, steer: { lock: 38, rate: 1.15 }, dfF: 0.15, dfR: 0.35, driftAngle: 32,
+      brakes: { g: 1.21, biasFront: 0.58 }, steer: { lock: 38, rate: 1.15 }, dfF: 0.15, dfR: 0.35, driftAngle: 32,
     }),
-    sound: { cylinders: 6, lump: 0.08, body: 118, rasp: 0.85, whine: 0.15 }, paints: ['#1f7a6b', '#d1d5d6', '#e0a51b', '#22282c', '#b8321f'], rim: 7,
+    sound: { cylinders: 6, lump: 0.08, body: 118, rasp: 0.85, whine: 0.15 }, paints: ['#1f7a6b', '#d1d5d6', '#e0a51b', '#22282c', '#b8321f'], rim: 7, rimColor: '#2b2d30',
   },
   {
     id: 'meridian', make: 'Calder', model: 'Meridian', type: 'Grand tourer', year: 2022, cls: 'S', price: 135000,
@@ -197,9 +200,9 @@ const RAW: CarDef[] = [
       gearKmh: gears(8, 66, 320), shiftTime: 0.09,
       tyre: { mu: 1.3, peakSlip: 0.11, peakAngle: 0.145, falloff: 0.28, terrain: 0 }, gripBalance: 1.06,
       susp: { freqF: 1.85, freqR: 1.9, dampF: 0.58, dampR: 0.58, travel: 0.17, arbF: 0.55, arbR: 0.45 },
-      brakes: { g: 1.35, biasFront: 0.62 }, steer: { lock: 37, rate: 1.05 }, dfF: 0.15, dfR: 0.3, driftAngle: 28,
+      brakes: { g: 1.17, biasFront: 0.62 }, steer: { lock: 37, rate: 1.05 }, dfF: 0.15, dfR: 0.3, driftAngle: 28,
     }),
-    sound: { cylinders: 12, lump: 0, body: 78, rasp: 0.45, whine: 0.2 }, paints: ['#44262c', '#0f3b3a', '#9aa3a8', '#15181a', '#c7b48a'], rim: 8,
+    sound: { cylinders: 12, lump: 0, body: 78, rasp: 0.45, whine: 0.2 }, paints: ['#44262c', '#0f3b3a', '#9aa3a8', '#15181a', '#c7b48a'], rim: 8, rimColor: '#8d9194',
   },
   {
     id: 'falce', make: 'Ottavia', model: 'Falce', type: 'Supercar', year: 2023, cls: 'S', price: 240000,
@@ -212,9 +215,9 @@ const RAW: CarDef[] = [
       gearKmh: gears(7, 92, 350), shiftTime: 0.05,
       tyre: { mu: 1.52, peakSlip: 0.105, peakAngle: 0.13, falloff: 0.32, terrain: 0 }, gripBalance: 1.08,
       susp: { freqF: 2.6, freqR: 2.7, dampF: 0.65, dampR: 0.65, travel: 0.12, arbF: 0.5, arbR: 0.35 },
-      brakes: { g: 1.7, biasFront: 0.57 }, steer: { lock: 36, rate: 1.2 }, dfF: 0.45, dfR: 0.85, driftAngle: 28,
+      brakes: { g: 1.44, biasFront: 0.57 }, steer: { lock: 36, rate: 1.2 }, dfF: 0.45, dfR: 0.85, driftAngle: 28,
     }),
-    sound: { cylinders: 10, lump: 0.06, body: 135, rasp: 1, whine: 0.1 }, paints: ['#e4572e', '#f4c20d', '#e9ecec', '#101214', '#3a7d2c'], rim: 9,
+    sound: { cylinders: 10, lump: 0.06, body: 135, rasp: 1, whine: 0.1 }, paints: ['#e4572e', '#f4c20d', '#e9ecec', '#101214', '#3a7d2c'], rim: 9, rimColor: '#1b1c1e',
   },
   {
     id: 'sable', make: 'Halcyn', model: 'Sable', type: 'Electric hypercar', year: 2026, cls: 'X', price: 420000,
@@ -227,9 +230,9 @@ const RAW: CarDef[] = [
       gearKmh: [440], shiftTime: 0,
       tyre: { mu: 1.68, peakSlip: 0.105, peakAngle: 0.13, falloff: 0.3, terrain: 0 }, gripBalance: 1.07,
       susp: { freqF: 2.7, freqR: 2.8, dampF: 0.65, dampR: 0.65, travel: 0.12, arbF: 0.5, arbR: 0.4 },
-      brakes: { g: 1.8, biasFront: 0.58 }, steer: { lock: 36, rate: 1.2 }, dfF: 0.5, dfR: 0.95, driftAngle: 28,
+      brakes: { g: 1.47, biasFront: 0.58 }, steer: { lock: 36, rate: 1.2 }, dfF: 0.5, dfR: 0.95, driftAngle: 28,
     }),
-    sound: { cylinders: 0, lump: 0, body: 160, rasp: 0.2, whine: 1, electric: true }, paints: ['#2a2f3a', '#b7f0d8', '#c9ccd2', '#7b1e3a', '#f3f1e7'], rim: 10,
+    sound: { cylinders: 0, lump: 0, body: 160, rasp: 0.2, whine: 1, electric: true }, paints: ['#2a2f3a', '#b7f0d8', '#c9ccd2', '#7b1e3a', '#f3f1e7'], rim: 10, rimColor: '#303338',
   },
 ];
 

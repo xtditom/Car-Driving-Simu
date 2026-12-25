@@ -2,9 +2,11 @@ import * as THREE from 'three';
 
 export type V3 = [number, number, number];
 
-/** What a triangle is made of. Colour is linear rgb. light: see LIGHT. rim marks parts that take the rim colour. */
+/** What a triangle is made of. Colour is linear rgb. light: see LIGHT. rim marks parts coloured by the owner or drawn with a pattern: see TAG. */
 export interface Mat { c: V3; metal: number; rough: number; light?: number; rim?: number; }
 export const LIGHT = { none: 0, head: 1, drl: 2, tail: 3, brake: 4, reverse: 5, left: 6, right: 7, glow: 8 } as const;
+
+export const TAG = { rim: 1, caliper: 2, carbon: 3 } as const;
 
 export const M = {
   black: { c: [0.012, 0.012, 0.013], metal: 0, rough: 0.72 } as Mat,
@@ -14,7 +16,7 @@ export const M = {
   chrome: { c: [0.78, 0.79, 0.8], metal: 1, rough: 0.12 } as Mat,
   steel: { c: [0.42, 0.43, 0.44], metal: 0.9, rough: 0.42 } as Mat,
   disc: { c: [0.36, 0.35, 0.34], metal: 0.9, rough: 0.36 } as Mat,
-  carbon: { c: [0.013, 0.0135, 0.015], metal: 0, rough: 0.42 } as Mat,
+  carbon: { c: [0.016, 0.0165, 0.018], metal: 0, rough: 0.3, rim: TAG.carbon } as Mat,
   under: { c: [0.01, 0.01, 0.01], metal: 0, rough: 0.95 } as Mat,
   silver: { c: [0.5, 0.51, 0.52], metal: 0.8, rough: 0.35 } as Mat,
   cloth: { c: [0.03, 0.031, 0.034], metal: 0, rough: 0.92 } as Mat,

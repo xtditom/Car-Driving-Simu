@@ -164,31 +164,4 @@ export class Cabin {
     void r;
     paint.mirror = trim.mirror = glass.mirror = false;
   }
-
-  interior(trim: Soup, floor: number, seat: Mat, rear: boolean) {
-    const d = this.d;
-    const l0 = d.cowl - d.bow[0] * 0.6, l1 = d.rwBase + 0.12;
-    trim.mirror = true;
-    const rows: V3[][] = [];
-    for (let i = 0; i <= 8; i++) { const l = lerp(l0, l1, i / 8), x = this.xb(l) - 0.05, y = this.yb(l) - 0.002; rows.push([[x + 0.03, y, -l], [x - 0.02, y, -l], [x - 0.05, floor, -l], [0, floor, -l]]); }
-    trim.grid(rows, M.cloth, true);
-    for (const [q, f] of [[rows[0]!, true], [rows.at(-1)!, false]] as const) { const top: V3 = [0, q[0]![1] + 0.02, q[0]![2]]; const g = [[q[1]!, q[2]!], [top, q[3]!]]; trim.grid(g, M.cloth, f); }
-    trim.mirror = false;
-    // Dashboard, cluster hood, console.
-    const yd = this.yb(l0) + 0.005, w = this.xb(l0) - 0.07, ld = d.cowl - 0.2;
-    trim.grid([[ -w, yd + 0.02, -(ld + 0.16)], [-w, yd + 0.035, -(ld - 0.1)], [-w, yd - 0.04, -(ld - 0.2)], [-w, floor + 0.2, -(ld - 0.12)]].map((p) => [p as V3, [-p[0]!, p[1]!, p[2]!] as V3]), M.black, false);
-    trim.box([-0.36, yd + 0.035, -(ld - 0.1)], [0.17, 0.035, 0.09], M.black, 0.02);
-    trim.box([0, floor + 0.14, -(ld - 0.55)], [0.11, 0.14, 0.45], M.black, 0.03);
-    trim.box([0, yd - 0.06, -(ld - 0.19)], [0.13, 0.06, 0.012], M.gloss, 0.004);
-    const ls = Math.min(ld - 0.78, d.wsTop - 0.32), seatY = Math.min(floor + 0.27, this.H - 0.93);
-    for (const x of [-0.36, 0.36]) {
-      trim.box([x, seatY - 0.06, -ls], [0.24, 0.1, 0.26], seat, 0.05);
-      const top = Math.min(this.H - 0.14, seatY + 0.76), b0 = seatY + 0.02;
-      const back: V3[][] = [0, 0.25, 0.55, 0.75, 0.8, 1].map((t) => { const y = lerp(b0, top, t), z = -(ls - 0.24 - t * 0.2), hw = t < 0.6 ? 0.25 - t * 0.04 : t < 0.78 ? 0.2 : 0.12, k = t > 0.76 ? 0.05 : 0.06; return [[x - hw, y, z - k], [x + hw, y, z - k], [x + hw, y, z + k], [x - hw, y, z + k]]; });
-      trim.grid(back, seat, true, true);
-      const t = back.at(-1)!; trim.quad(t[3]!, t[2]!, t[1]!, t[0]!, seat);
-    }
-    if (rear) { const lr = Math.max(d.rwBase + 0.5, ls - 1.0); trim.box([0, seatY - 0.06, -lr], [this.xb(lr) - 0.16, 0.1, 0.24], seat, 0.05); trim.box([0, seatY + 0.26, -(lr - 0.3)], [this.xb(lr) - 0.16, 0.28, 0.08], seat, 0.05); }
-    return { wheel: [-0.36, yd - 0.015, -(ld - 0.34)] as V3, eye: [-0.36, Math.min(this.H - 0.2, seatY + 0.66), -(ls - 0.06)] as V3, dash: [-0.36, yd + 0.01, -(ld - 0.19)] as V3 };
-  }
 }

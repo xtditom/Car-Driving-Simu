@@ -1,5 +1,6 @@
 import { clamp, lerp } from '../core/math';
 import { LENS, type Cabin } from './cabin';
+import { FACTORY, type BodyKit } from './parts';
 import { PAINT, patch, ribbon, seam, type Shell, type View } from './shell';
 import { add3, LIGHT, M, norm, Soup, type Mat, type V3 } from './soup';
 
@@ -8,7 +9,12 @@ export { PAINT };
 
 /** Small parts bolted onto a body. Measures are metres; l is forward from the middle of the wheelbase. */
 export class Kit {
-  constructor(readonly sh: Shell, readonly cab: Cabin, readonly paint: Soup, readonly trim: Soup, readonly glass: Soup, readonly detail: number) {}
+  /** True while the factory details are drawn: parts the owner replaced are then left off. */
+  factory = false;
+  constructor(readonly sh: Shell, readonly cab: Cabin, readonly paint: Soup, readonly trim: Soup, readonly glass: Soup, readonly detail: number, readonly fit: BodyKit = FACTORY) {}
+  private gone(part: 'spoiler' | 'front' | 'rear' | 'skirts' | 'hood') { return this.factory && this.fit[part] !== 'stock'; }
+  /** For styles that carry their own bonnet parts. */
+  get ownHood() { return !this.gone('hood'); }
 
   /** Runs f with every part mirrored to the other side. */
   both(f: () => void) { this.paint.mirror = this.trim.mirror = this.glass.mirror = true; f(); this.paint.mirror = this.trim.mirror = this.glass.mirror = false; }
@@ -94,7 +100,8 @@ export class Kit {
   }
 
   /** Wing blade across the car. `lift` bends the ends up. */
-  wing(l: number, y: number, half: number, chord: number, m: Mat, o: { angle?: number; thick?: number; lift?: number; ends?: Mat | null; endH?: number; stands?: number | null; standMat?: Mat; sweep?: number } = {}) {
+  wing(l: number, y: number, half: number, chord: number, m: Mat, o: { angle?: number; thick?: number; lift?: number; ends?: Mat | null; endH?: number; stands?: number | null; standMat?: Mat; sweep?: number; base?: number; at?: number } = {}) {
+    if (this.gone('spoiler')) return;
     const { angle = 0.12, thick = 0.02, lift = 0, ends = null, endH = 0.12, stands = null, standMat = M.black, sweep = 0 } = o;
     const prof: P2[] = [[0.5, 0], [0.42, 0.55], [0.2, 0.9], [-0.15, 0.7], [-0.5, 0.12], [-0.5, -0.02], [-0.1, -0.35], [0.3, -0.6], [0.46, -0.4]];
     const ca = Math.cos(angle), sa = Math.sin(angle), n = 10;
@@ -103,11 +110,12 @@ export class Kit {
     s.grid(rows, m, true, true);
     for (const [q, f] of [[rows[0]!, false], [rows.at(-1)!, true]] as const) for (let i = 1; i + 1 < q.length; i++) if (f) s.tri(q[0]!, q[i]!, q[i + 1]!, m); else s.tri(q[0]!, q[i + 1]!, q[i]!, m);
     if (ends) this.both(() => this.to(ends).box([half, y + lift - endH * 0.25, -(l - sweep)], [0.008, endH, chord * 0.62], ends, 0.004));
-    if (stands !== null) this.both(() => { const yb = this.sh.topY(l + 0.02, stands) - 0.02; this.to(standMat).grid([[l + 0.1, l - 0.05, yb], [l + 0.05, l - 0.07, y - thick * 0.4]].map(([a, b, yy]): V3[] => [[stands - 0.01, yy!, -a!], [stands + 0.01, yy!, -a!], [stands + 0.01, yy!, -b!], [stands - 0.01, yy!, -b!]]), standMat, true, true); });
+    if (stands !== null) this.both(() => { const yb = o.base ?? this.sh.topY(l + 0.02, stands) - 0.02, lb = o.at ?? l; this.to(standMat).grid([[lb + 0.1, lb - 0.05, yb], [l + 0.05, l - 0.07, y - thick * 0.4]].map(([a, b, yy]): V3[] => [[stands - 0.01, yy!, -a!], [stands + 0.01, yy!, -a!], [stands + 0.01, yy!, -b!], [stands - 0.01, yy!, -b!]]), standMat, true, true); });
   }
 
   /** Raised lip that follows the rear edge of the body. */
   lip(l: number, half: number, h: number, depth: number, m: Mat = PAINT) {
+    if (this.gone('spoiler')) return;
     const rows: V3[][] = [];
     for (let i = 0; i <= 12; i++) { const x = lerp(-half, half, i / 12), k = 1 - Math.pow(Math.abs(x / half), 6) * 0.9, y = this.sh.topY(l + depth, x) - 0.006, y2 = this.sh.topY(l, x) - 0.03; rows.push([[x, y, -(l + depth)], [x, Math.max(y, y2 + 0.03) + h * k, -(l + 0.01)], [x, Math.max(y, y2 + 0.03) + h * k * 0.8, -(l - 0.012)], [x, y2, -(l + 0.02)]]); }
     this.to(m).grid(rows, m, true);
@@ -115,6 +123,7 @@ export class Kit {
 
   /** Flat blade under the nose or tail, following the plan of the body. */
   splitter(front: boolean, y: number, out: number, half: number, m: Mat = M.black, depth = 0.35, thick = 0.012) {
+    if (this.gone(front ? 'front' : 'rear')) return;
     const rows: V3[][] = [], v = front ? 'front' : 'rear' as const, k = front ? -1 : 1;
     for (let i = 0; i <= 14; i++) { const x = lerp(-half, half, i / 14), yy = Math.max(y + 0.05, this.sh.bottom(front ? this.sh.lF - 0.12 : this.sh.lR + 0.12) + 0.04), z = this.sh.project(v, clamp(x, -this.sh.hw * 0.93, this.sh.hw * 0.93), yy)[2] + k * out * (1 - Math.pow(Math.abs(x / half), 5) * 0.8); rows.push([[x, y + thick, z - k * depth], [x, y + thick, z], [x, y, z + k * 0.004], [x, y, z - k * depth]]); }
     this.to(m).grid(rows, m, front, true);
@@ -122,6 +131,7 @@ export class Kit {
 
   /** Blade along the sill. */
   skirt(l0: number, l1: number, y: number, out: number, m: Mat = M.black, h = 0.05) {
+    if (this.gone('skirts')) return;
     this.both(() => { const rows: V3[][] = []; for (let i = 0; i <= 10; i++) { const l = lerp(l0, l1, i / 10), x = Math.max(this.sh.W(l, y + h + 0.03), this.sh.W(l, y + h + 0.1) - 0.05); rows.push([[x - 0.06, y + h, -l], [x + out * 0.4, y + h, -l], [x + out, y + 0.016, -l], [x + out, y, -l], [x - 0.08, y, -l]]); } this.to(m).grid(rows, m, true); });
   }
 

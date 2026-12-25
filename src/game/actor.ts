@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import type { Audio } from '../audio/audio';
 import { CarVoice, type CarNoise } from '../audio/audio';
 import { CarVisual } from '../carmodel/car';
-import type { Look } from '../carmodel/materials';
 import { clamp, clamp01, lerp, smoothstep } from '../core/math';
 import { carById, POWER_SCALE, type CarDef } from '../data/cars';
+import type { Styling } from '../data/setup';
 import type { PhysicsSpec } from '../physics/spec';
 import { Surface, SURFACES } from '../physics/surfaces';
 import type { Vehicle } from '../physics/vehicle';
@@ -18,7 +18,7 @@ const DUST: Partial<Record<number, [number, number, number]>> = {
 };
 let serial = 0;
 
-export interface ActorOptions { id: string; look: Look; detail: number; player: boolean; spec?: PhysicsSpec; power?: number; }
+export interface ActorOptions { id: string; style: Styling; detail: number; player: boolean; spec?: PhysicsSpec; power?: number; }
 
 /** A driven car: physics body, picture, sound and the marks it leaves. */
 export class CarActor {
@@ -46,7 +46,7 @@ export class CarActor {
     this.def = carById(o.id);
     this.player = o.player;
     this.vehicle = world.addVehicle(o.spec ?? this.def.physics, o.power ?? POWER_SCALE[o.id] ?? 1);
-    this.visual = new CarVisual(o.id, o.detail, o.look, o.player);
+    this.visual = new CarVisual(o.id, o.detail, o.style, o.player);
     scene.add(this.visual.node);
   }
 
@@ -73,6 +73,8 @@ export class CarActor {
       vis.setWheel(i, this.hubs[i]!, w.steer, w.spin);
     }
     vis.setSteeringWheel(clamp(v.steerAngle * 7, -7, 7));
+    if (this.player) vis.setDials(v.drive.rpm / v.spec.engine.redline / 1.12, v.speed / (Math.max(60, v.spec.gearKmh.at(-1)! * 1.02) / 3.6));
+    vis.setGlow(lerp(0.1, 0.34, G.uNight.value));
     const L = vis.mats.lamps, on = this.lightsOn ? 1 : 0, night = lerp(1, 1.0, G.uNight.value);
     const braking = v.controls.brake > 0.05 && !v.reversing || v.controls.handbrake > 0.5;
     L[1] = on * 9 * night; L[2] = on ? 5 : 1.6; L[3] = on * 0.9 + (braking ? 4.5 : 0); L[4] = braking ? 7 : 0; L[5] = v.reversing && v.controls.brake > 0.05 ? 4 : 0; L[8] = 2;

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Audio } from '../audio/audio';
-import type { Look } from '../carmodel/materials';
 import { Emitter } from '../core/events';
 import { clamp, clamp01, damp, lerp, smoothstep, wrapAngle } from '../core/math';
+import type { Styling } from '../data/setup';
 import type { PhysicsSpec } from '../physics/spec';
 import { makeHit } from '../physics/surfaces';
 import { Statics } from '../physics/statics';
@@ -25,7 +25,7 @@ import type { Action, Input } from './input';
 import { RoadIndex } from './roadindex';
 
 export interface DriveDeps { stage: Stage; world: WorldData; audio: Audio; input: Input; hud: Hud; roads: RoadIndex; scenery: SceneryView; }
-export interface PlayerSetup { id: string; look: Look; spec?: PhysicsSpec; power?: number; }
+export interface PlayerSetup { id: string; style: Styling; spec?: PhysicsSpec; power?: number; }
 
 interface Events { action: Action; reset: { auto: boolean }; hit: { strength: number }; }
 
@@ -79,8 +79,16 @@ export class Drive extends Emitter<Events> {
     this.statics = new Statics(this.physics, [...world.scenery.cylinders, ...solidPosts(world)], []);
     this.breakables = new Breakables(d.scenery, world.drive, d.audio); stage.scene.add(this.breakables.group);
     this.fx = new Fx(stage.scene, stage.quality);
-    this.player = new CarActor(this.physics, stage.scene, { id: setup.id, look: setup.look, detail: 1, player: true, spec: setup.spec, power: setup.power });
+    this.player = new CarActor(this.physics, stage.scene, { id: setup.id, style: setup.style, detail: 1, player: true, spec: setup.spec, power: setup.power });
     this.cam = new ChaseCamera(stage.camera, (x, z, y) => { world.drive.query(x, z, y, hit); return hit.y; }, (o, v, m) => this.physics.castRay(o.x, o.y, o.z, v.x, v.y, v.z, m));
+  }
+
+  /** Swaps the player's car for another where it stands. */
+  setPlayer(setup: PlayerSetup) {
+    const old = this.player, p = old.pos.clone(), h = old.vehicle.heading;
+    old.dispose();
+    this.player = new CarActor(this.physics, this.d.stage.scene, { id: setup.id, style: setup.style, detail: 1, player: true, spec: setup.spec, power: setup.power });
+    this.place(p.x, p.z, p.y, h);
   }
 
   /** Puts the player on a road, in the right-hand lane for the direction of travel. */

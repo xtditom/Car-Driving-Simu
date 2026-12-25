@@ -1,11 +1,15 @@
 import { Audio } from '../audio/audio';
-import { CARS, carById } from '../data/cars';
+import { carById, CARS, POWER_SCALE } from '../data/cars';
 import { QUALITY, type QualityName } from '../data/quality';
+import { buildSpec, stockSetup } from '../data/setup';
 import { Drive } from '../game/drive';
 import { Input, keyName } from '../game/input';
+import { Profile } from '../game/profile';
+import { Settings } from '../game/settings';
 import { RoadIndex } from '../game/roadindex';
 import { initPhysics } from '../physics/world';
 import { SceneryView } from '../render/sceneryview';
+import { Showroom, wallSign } from '../render/showroom';
 import { signAtlas } from '../render/signatlas';
 import { Stage } from '../render/stage';
 import { TextureLab } from '../render/texturelab';
@@ -14,6 +18,10 @@ import { h } from '../ui/dom';
 import { Hud } from '../ui/hud';
 import { Loader, wordmark } from '../ui/loader';
 import { drawCounty, MiniMap } from '../ui/mapdraw';
+import { moveFocus } from '../ui/nav';
+import { Garage } from '../ui/screens/garage';
+import type { Screen } from '../ui/screens/screen';
+import { uiSound } from '../ui/widgets';
 import { buildWorld, type WorldData } from '../world';
 import { guessQuality, webgl2 } from './device';
 
@@ -30,12 +38,15 @@ export class App {
   readonly audio = new Audio();
   readonly ui = document.getElementById('ui')!;
   readonly canvas = document.getElementById('view') as HTMLCanvasElement;
-  state: 'title' | 'drive' = 'title';
-  carIndex = 9;
+  readonly profile = new Profile();
+  readonly settings = new Settings();
+  state: 'title' | 'drive' | 'menu' = 'title';
   /** Test hook: the loop only runs when told to. */
   manual = false;
   private last = 0;
   private screen: HTMLElement | null = null;
+  private menu: Screen | null = null;
+  private room: Showroom | null = null;
   private orbitT = 0.6;
 
   async boot(params: URLSearchParams) {
@@ -84,24 +95,45 @@ export class App {
     if (!params.has('manual')) { this.last = performance.now(); requestAnimationFrame(this.loop); }
   }
 
+  /** The current car with everything fitted to it. */
+  private playerSetup() {
+    const want = new URLSearchParams(location.search).get('car'), id = want && CARS.some((c) => c.id === want) ? want : this.profile.data.car, def = carById(id);
+    const s = this.profile.owns(id) ? this.profile.setup(id) : stockSetup(def);
+    return { id, style: s.style, spec: buildSpec(def, s), power: POWER_SCALE[id] ?? 1 };
+  }
+
   private newDrive() {
-    this.drive?.dispose();
-    const def = CARS[this.carIndex]!, params = new URLSearchParams(location.search), id = this.drive ? def.id : params.get('car') ?? def.id;
-    const car = carById(id);
-    this.carIndex = CARS.indexOf(car);
-    this.drive = new Drive({ stage: this.stage, world: this.world, audio: this.audio, input: this.input, hud: this.hud, roads: new RoadIndex(this.world.net), scenery: this.scenery }, { id: car.id, look: { paint: car.paints[0]!, finish: 'metallic', rim: '#b9bec2' } });
+    this.drive = new Drive({ stage: this.stage, world: this.world, audio: this.audio, input: this.input, hud: this.hud, roads: new RoadIndex(this.world.net), scenery: this.scenery }, this.playerSetup());
     const road = this.world.net.roads.find((r) => r.def.id === 'shoreline')!;
     this.drive.placeOnRoad(road, 1300);
-    this.drive.on('action', (a) => { if (a === 'pause' && this.state === 'drive') this.pause(!this.drive.paused); });
+    this.drive.on('action', (a) => { if (a === 'pause') { if (this.menu) this.menu.back(); else if (this.state === 'drive') this.pause(!this.drive.paused); } });
   }
 
   private listen() {
     addEventListener('resize', () => this.stage.resize());
+    uiSound.play = (k) => this.audio.ui(k);
+    addEventListener('keydown', (e) => {
+      if (this.state === 'drive' && !this.drive.paused) return;
+      const dir = ({ ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' } as Record<string, 'up' | 'down' | 'left' | 'right'>)[e.code], t = e.target;
+      if (!dir || (t instanceof HTMLInputElement && (t.type !== 'range' || dir === 'left' || dir === 'right'))) return;
+      e.preventDefault(); if (moveFocus(this.ui, dir)) this.audio.ui('move');
+    });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'drive') this.pause(true); });
     this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.show(h('div.title', wordmark(), h('p', 'The graphics driver restarted.'), h('button.btn', { onclick: () => location.reload() }, 'Reload the game'))); });
   }
 
-  private show(el: HTMLElement | null) { this.screen?.remove(); this.screen = el; if (el) { this.ui.append(el); (el.querySelector('.btn') as HTMLElement | null)?.focus(); } }
+  /** Opens a menu that takes over the window. */
+  private open(m: Screen) { this.menu?.leave?.(); this.state = 'menu'; this.input.driving = false; this.menu = m; this.show(m.el); }
+
+  garage(back: () => void) {
+    this.audio.setPaused(true);
+    this.room ??= new Showroom(this.stage, this.stage.quality, wallSign());
+    const was = JSON.stringify(this.playerSetup());
+    const leave = (then: () => void) => () => { this.menu = null; this.audio.setPaused(false); if (JSON.stringify(this.playerSetup()) !== was) this.drive.setPlayer(this.playerSetup()); then(); };
+    this.open(new Garage({ room: this.room, profile: this.profile, settings: this.settings, input: this.input, done: leave(back), drive: leave(() => this.play()) }));
+  }
+
+  private show(el: HTMLElement | null) { this.screen?.remove(); this.screen = el; if (el) { this.ui.append(el); (el.querySelector<HTMLElement>('[data-first]') ?? el.querySelector<HTMLElement>('.btn'))?.focus(); } }
 
   private controlsList() {
     const b = this.input.bindings, row = (l: string, ...k: string[]) => h('li', ...k.map((x) => h('span.key', keyName(x))), l);
@@ -111,10 +143,7 @@ export class App {
   title() {
     this.state = 'title';
     this.drive.external = true; this.hud.show(false); this.input.driving = false;
-    const name = h('strong'), type = h('span'), fill = () => { const c = CARS[this.carIndex]!; name.textContent = `${c.make} ${c.model}`; type.textContent = c.type; };
-    const step = (d: number) => { this.carIndex = (this.carIndex + d + CARS.length) % CARS.length; this.newDrive(); this.drive.external = true; fill(); this.audio.ui('move'); };
-    fill();
-    this.show(h('div.title', wordmark(), h('div.pick', h('button.btn.quiet', { onclick: () => step(-1), 'aria-label': 'Previous car' }, '←'), h('div', name, type), h('button.btn.quiet', { onclick: () => step(1), 'aria-label': 'Next car' }, '→')), h('button.btn.go', { onclick: () => this.play() }, 'Drive'), this.controlsList()));
+    this.show(h('div.title', wordmark(), h('div.row', h('button.btn.go', { onclick: () => this.play() }, 'Drive'), h('button.btn.quiet', { onclick: () => { this.audio.start(); this.audio.ui('ok'); this.garage(() => this.title()); } }, 'Garage')), this.controlsList()));
     (this.screen!.querySelector('.go') as HTMLElement).focus();
   }
 
@@ -139,7 +168,22 @@ export class App {
     this.tick(dt);
   };
 
+  /** Gamepad presses while a menu has the focus. */
+  private navigate() {
+    for (const n of this.input.takeNav()) {
+      if (this.state === 'drive' && !this.drive.paused) continue;
+      if (n === 'ok') (document.activeElement as HTMLElement | null)?.click(); else if (n === 'back') { if (this.menu) this.menu.back(); else if (this.drive.paused) this.pause(false); } else if (moveFocus(this.ui, n)) this.audio.ui('move');
+    }
+  }
+
   tick(dt: number) {
+    this.navigate();
+    if (this.menu?.frame) {
+      this.input.poll();
+      for (const a of this.input.takeActions()) if (a === 'pause') { this.menu.back(); break; }
+      this.menu?.frame?.(dt);
+      return;
+    }
     if (this.state === 'title') {
       // Slow walk around the parked car.
       this.orbitT += dt * 0.12;
