@@ -32,6 +32,8 @@ export class CarActor {
   readonly pos = new THREE.Vector3();
   readonly quat = new THREE.Quaternion();
   lightsOn = false;
+  /** Warning lights. */
+  hazard = false;
   hornStop: (() => void) | null = null;
   private emitAcc = 0;
   private lastGear = 1;
@@ -77,7 +79,7 @@ export class CarActor {
     vis.setGlow(lerp(0.1, 0.34, G.uNight.value));
     const L = vis.mats.lamps, on = this.lightsOn ? 1 : 0, night = lerp(1, 1.0, G.uNight.value);
     const braking = v.controls.brake > 0.05 && !v.reversing || v.controls.handbrake > 0.5;
-    L[1] = on * 9 * night; L[2] = on ? 5 : 1.6; L[3] = on * 0.9 + (braking ? 4.5 : 0); L[4] = braking ? 7 : 0; L[5] = v.reversing && v.controls.brake > 0.05 ? 4 : 0; L[8] = 2;
+    L[1] = on * 9 * night; L[2] = on ? 5 : 1.6; L[3] = on * 0.9 + (braking ? 4.5 : 0); L[4] = braking ? 7 : 0; L[5] = v.reversing && v.controls.brake > 0.05 ? 4 : 0; L[8] = 2; L[6] = L[7] = this.hazard && this.time % 0.8 < 0.4 ? 6 : 0;
   }
 
   /** Smoke, dust, spray and tyre marks. `near` scales with distance to the camera. */

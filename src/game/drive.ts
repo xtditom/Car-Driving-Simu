@@ -23,6 +23,7 @@ import { CarActor } from './actor';
 import { Breakables } from './breakables';
 import type { Action, Input } from './input';
 import { RoadIndex } from './roadindex';
+import { TrafficSystem } from './trafficsystem';
 
 export interface DriveDeps { stage: Stage; world: WorldData; audio: Audio; input: Input; hud: Hud; roads: RoadIndex; scenery: SceneryView; }
 export interface PlayerSetup { id: string; style: Styling; spec?: PhysicsSpec; power?: number; }
@@ -36,6 +37,8 @@ export interface Mode {
   frame?(dt: number): void;
   /** True while the player must not move. */
   holds?(): boolean;
+  /** True when something else than the player steers the player's car. */
+  hands?(): boolean;
   /** Where to put the car on reset. Null means nearest road. */
   resetPoint?(): { x: number; z: number; y: number; heading: number } | null;
   blips?(out: Blip[]): void;
@@ -53,6 +56,9 @@ export class Drive extends Emitter<Events> {
   readonly others: CarActor[] = [];
   readonly statics: Statics;
   readonly breakables: Breakables;
+  readonly traffic: TrafficSystem;
+  /** False while an event closes the roads. */
+  roadsOpen = true;
   mode: Mode = {};
   paused = false;
   /** Camera and player hands-off, for menus and replays. */
@@ -79,6 +85,7 @@ export class Drive extends Emitter<Events> {
     this.statics = new Statics(this.physics, [...world.scenery.cylinders, ...solidPosts(world)], []);
     this.breakables = new Breakables(d.scenery, world.drive, d.audio); stage.scene.add(this.breakables.group);
     this.fx = new Fx(stage.scene, stage.quality);
+    this.traffic = new TrafficSystem(this, stage.quality.carDetail * 0.8);
     this.player = new CarActor(this.physics, stage.scene, { id: setup.id, style: setup.style, detail: 1, player: true, spec: setup.spec, power: setup.power });
     this.cam = new ChaseCamera(stage.camera, (x, z, y) => { world.drive.query(x, z, y, hit); return hit.y; }, (o, v, m) => this.physics.castRay(o.x, o.y, o.z, v.x, v.y, v.z, m));
   }
@@ -133,7 +140,7 @@ export class Drive extends Emitter<Events> {
 
   private simulate(dt: number) {
     const v = this.player.vehicle, held = this.mode.holds?.() ?? false;
-    if (!this.external) this.d.input.controls(v.controls);
+    if (!this.external && !this.mode.hands?.()) this.d.input.controls(v.controls);
     if (held) { v.controls.handbrake = 1; v.controls.brake = 0; }
     v.drive.auto = this.auto;
     this.acc += dt * this.timeScale;
@@ -147,7 +154,7 @@ export class Drive extends Emitter<Events> {
 
   /** One physics step with everything that belongs to it. */
   step() {
-    this.mode.step?.(DT); this.statics.step(DT); this.physics.step();
+    this.mode.step?.(DT); if (this.roadsOpen) this.traffic.step(DT); this.statics.step(DT); this.physics.step();
     const ear = this.d.stage.camera.position;
     this.breakables.collide(this.player.vehicle, ear); for (const c of this.others) this.breakables.collide(c.vehicle, ear);
     this.breakables.step(DT); this.watch(DT);
@@ -242,6 +249,7 @@ export class Drive extends Emitter<Events> {
         if (r > 0.05 && back > 0.05) { t.set(g.lampR[0] * s, g.lampR[1], g.lampR[2]); c.visual.body.localToWorld(t); glows.put(t.x, t.y, t.z, 0.95, 1, 0.09, 0.04, back ** 1.5 * r * 1.7 * night); }
       }
     }
+    this.traffic.frame(cam, this.d.stage.quality.view, glows, shade);
     this.d.scenery.glows(glows, cam.position, this.physics.time);
     shade.end(); glows.end();
   }
@@ -265,7 +273,7 @@ export class Drive extends Emitter<Events> {
     const v = this.player.vehicle, d = v.drive;
     this.blips.length = 0;
     this.mode.blips?.(this.blips);
-    for (const c of this.others) this.blips.push({ x: c.pos.x, z: c.pos.z, color: '#e2412e', r: 4 });
+    for (const c of this.others) this.blips.push({ x: c.pos.x, z: c.pos.z, color: c.hazard ? '#8f9396' : '#e2412e', r: c.hazard ? 3 : 4 });
     hud.update(dt, { speed: Math.abs(v.forwardSpeed) < 0.3 ? 0 : v.speed, rpm: d.rpm, redline: v.spec.engine.redline, gear: d.gear, reversing: v.reversing || d.gear < 0, electric: !!v.spec.engine.electric, auto: this.auto, boost: d.boost, abs: v.absActive > 0.2, tc: v.tcActive > 0.2, load: d.load }, { x: this.player.pos.x, z: this.player.pos.z, heading, blips: this.blips }, this.frameNo);
     // Name the road when it changes and stays changed.
     const r = v.wheels[0]!.road;
@@ -274,7 +282,7 @@ export class Drive extends Emitter<Events> {
   quietSigns = false;
 
   dispose() {
-    this.mode.dispose?.();
+    this.mode.dispose?.(); this.traffic.dispose();
     this.fx.dispose(); this.breakables.dispose(); this.breakables.group.removeFromParent();
     this.player.dispose();
     this.others.forEach((c) => c.dispose());

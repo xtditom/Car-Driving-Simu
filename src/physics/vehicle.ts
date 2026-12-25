@@ -151,6 +151,12 @@ export class Vehicle {
     this.forwardSpeed = speed;
   }
 
+  get wet() { return this.ground.wetness; }
+  /** Front slip angle that makes this share (-1..1) of the grip on the surface under the front wheels. */
+  slipFor(use: number) {
+    const f = this.wheels[0]!.surface, { c, b } = this.shapeCache[f]!;
+    return ((Math.sign(use) * Math.tan(Math.asin(Math.min(Math.abs(use), 0.985)) / c)) / b) * Math.atan(this.spec.tyre.peakAngle * SURFACES[f]!.peakScale);
+  }
   get heading() {
     const p = this.pose;
     return Math.atan2(2 * (p.qw * p.qy + p.qx * p.qz), 1 - 2 * (p.qx * p.qx + p.qy * p.qy));

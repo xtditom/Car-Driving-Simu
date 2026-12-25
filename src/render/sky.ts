@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { clamp, clamp01, lerp, smoothstep, TAU } from '../core/math';
 import { G } from './globals';
 
-export type Weather = 'clear' | 'overcast' | 'rain' | 'fog';
+export type { Weather } from '../data/weather';
+import type { Weather } from '../data/weather';
 
 interface Key { e: number; zenith: number[]; horizon: number[]; glow: number[]; sun: number[]; sunI: number; env: number; exposure: number; night: number; }
 
