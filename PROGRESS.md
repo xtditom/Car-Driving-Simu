@@ -22,7 +22,7 @@ Read `BRIEF.md` first, then `PLAN.md`, then this file.
 **Milestone 3, cars and garage**
 - Garage with showroom floor reflections, paint, body kits, wheels, decals, plates, upgrades and tuning. Every option changes the model or the spec. Ratings come from simulated figures.
 - Shells follow an analytic surface: exact normals, arc-length spaced panels, tent-filtered shadows.
-- Cockpits are lined on all sides, with live dials, screen map and mirror.
+- Cockpits are lined on all sides, with live dials and a screen map. The mirrors are plain reflective glass.
 
 **Milestone 4, the game**
 - 18 events: 4 circuits, 5 sprints, 4 time trials with ghost, 2 drift events, 3 speed traps. Medals, credits, rewards, results.
@@ -34,15 +34,22 @@ Read `BRIEF.md` first, then `PLAN.md`, then this file.
 - Rebindable keys, gamepad, touch (arrows, slider or tilt), portrait prompt.
 - Dynamic resolution, F3 overlay, menu and race music.
 
+**Milestone 6, QA**
+- An independent review against the brief found one crash and about two dozen smaller faults. All are fixed except the ones under "Known issues".
+- Crash when a wrecked traffic car was removed in the middle of a frame: reproduced, fixed, covered by `tests/crash.test.ts`.
+- Loading screen appears before the game is downloaded. Split times, touch shift buttons, readable night roads, tabs that fit phones, reset for settings.
+
 ## Next
 
-6. Full QA, independent review, fixes. See "Known issues".
+Nothing is half finished. The best next steps are listed at the end of this file.
 
 ## Known issues
 
 - Frame rate on real hardware is unmeasured: this environment only has a software renderer.
 - Handling, sound and music have been judged by numbers and scripts, never by hand or ear.
 - Drift medals are set from a scripted driver. It links the hairpins without dropping the chain and reaches silver to gold in the drift cars.
+- Mirrors do not show what is behind you, and cars of the same model carry the same number plate.
+- Never run on a real phone, in Safari or in Firefox. Touch and gamepad were tested with synthetic input only.
 - A car that leaves the road above 400 km/h and hits a steep hillside still flies some 25 m high before it is reset or lands.
 
 ## Notes for the next session
@@ -50,3 +57,9 @@ Read `BRIEF.md` first, then `PLAN.md`, then this file.
 - `Drive.step()` is one physics step with everything attached to it.
 - Dev server for the tools: `npx vite --port 5179 --strictPort`. `?manual` stops the frame loop so that tests can call `__mr.tick(dt)`.
 - The browser here renders in software, so frame rates measured here mean nothing.
+
+## Best next steps
+
+1. Play it on a real laptop and a real phone, read `F3`, and tune the presets and the handling from that.
+2. Listen to the engine, tyre and music levels and rebalance them.
+3. More to do per car: class championships over the existing routes, and events that need a certain car.

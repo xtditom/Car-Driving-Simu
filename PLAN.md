@@ -14,7 +14,7 @@ An open-road driving game set in the fictional Merrow County: one coast, one mou
 | Choice | Why | Trade-off |
 |---|---|---|
 | TypeScript strict, Vite, Three.js r188, WebGL2 | Brief; mature | WebGL2 has no compute shaders, so effects stay simple |
-| Rapier for car, building, barrier and traffic contacts, with CCD | Brief; robust solver | 2 MB wasm, loaded behind the loading screen |
+| Rapier for car, building, barrier and traffic contacts, with CCD | Brief; robust solver | The wasm is embedded in the game's script, which makes that one file about 2 MB compressed. It loads behind the loading screen |
 | **The ground is a function, not a collider.** Wheels and chassis corners query the drive mesh (roads) and the heightfield directly | No snagging on triangle edges, no tunnelling through terrain at 420 km/h, very cheap, identical in Node tests | Loose props need their own small bounce simulation |
 | Own vehicle model (tyres, drivetrain, assists) applied as force and torque on a Rapier body | Full control of feel | Needs calibration, so there is a solver script and tests |
 | World data built by pure TypeScript from a seed at load | Tiny download, same code in tests and browser | 1 to 3 s of load time |
@@ -29,15 +29,16 @@ An open-road driving game set in the fictional Merrow County: one coast, one mou
 ```
 src/
   core/      math, rng, noise, spline, events. No dependencies
-  data/      cars, upgrades, events, road network, zones, quality presets. Data only
+  app/       start-up, main loop, dynamic resolution, applying settings
+  data/      cars, garage options, events, road network, signs, weather, quality presets. Data only
   physics/   vehicle, tyre, drivetrain, assists, Rapier world. No DOM or rendering, runs in Node
   world/     road builder, junctions, heightmap, placement, ground query. No DOM, runs in Node
   carmodel/  parametric body, wheels, interior, liveries. Three geometry only
   render/    renderer, post, shadows, sky, materials, textures, effects, world meshes
-  game/      session, modes, AI, traffic, progression, save, replay, cameras
+  game/      session, modes, AI, traffic, progression, save, ghosts, input and bindings
+  view/      cameras, replay cuts, particles, skid marks, photo camera
   audio/     engine synth, effects, music, mixer
   ui/        design system, screens, HUD, map, touch
-  input/     keyboard, gamepad, touch, bindings
 tests/       physics spec, route autopilot, save, data
 tools/       calibration, screenshots
 ```
@@ -54,9 +55,9 @@ Rules: `physics`, `world` and `data` never import from `render`, `ui` or `audio`
 
 **Events** (`data/events.ts`): `id, mode, name, route (list of road ids or waypoints), laps, rivals, time, weather, car class limits, medal targets, reward`.
 
-**Upgrades** (`data/upgrades.ts`): per-part stages with multipliers applied to a copy of the car spec.
+**Garage options and upgrades** (`data/setup.ts`): per-part stages with multipliers applied to a copy of the car spec.
 
-**Save** (`game/save.ts`): versioned JSON, validated field by field, old versions migrated, a corrupt save falls back to defaults without a crash.
+**Save** (`game/profile.ts`, `game/settings.ts`, on top of `game/store.ts`): versioned JSON, validated field by field, old versions migrated, a corrupt save falls back to defaults without a crash.
 
 ## 5. World layout (3 × 3 km, x east, z south)
 
@@ -80,7 +81,9 @@ Sea on the west. Downtown at (-650, 250). Harbor at (-800, 900). The Shoreline R
 | Shadow cascades | 1 × 1024 | 2 × 1536 | 3 × 2048 | 3 × 2048 |
 | Post | grade, FXAA | + bloom, MSAA 2 | + AO, speed blur, MSAA 4 | + higher sample counts |
 
-Dynamic resolution holds the frame time. Physics budget is under 3 ms per frame with 8 racers. Initial JS under 1 MB gzip excluding the wasm.
+Dynamic resolution holds the frame time. Physics budget is under 3 ms per frame with 8 racers. The page shows its loading screen after about 10 kB, then fetches the game (about 2 MB compressed, physics engine included).
+
+Highest count seen so far on Medium: 371 draw calls, in the city at night in rain, slightly over budget.
 
 ## 8. Biggest risks
 
@@ -109,3 +112,12 @@ Dynamic resolution holds the frame time. Physics budget is under 3 ms per frame 
 - Lit pixels are clamped before the half-float target. Infinite sun highlights turned into black dots after bloom.
 - Steep ground, which no road has, takes speed off a car that hits it fast, and climbing through the air is damped above 9 m/s. Before, a hillside at 420 km/h threw cars 150 m up.
 - An error inside a frame is logged and skipped. After 30 in a row the game stops and offers a reload.
+- The page itself is a tiny script and a loading screen. The game is a second download with its own "Try again" if it fails.
+- Dynamic resolution stops lowering when that does not help (the processor is the limit) and gives the sharpness back.
+- Split times: every third of a lap on circuits, every quarter of the way on other routes, compared with the splits of your best run.
+- Unlit roads are lit more than headlights really would, so that the road edge can be read. Checked at 22:00 on the pass and at 23:00 in rain in the woods.
+- Rivals dissolve when they come within 1.5 m of the chase camera.
+- On touch the standings show only the leader, you and your neighbours, and the map button is hidden during an event.
+- Ctrl, Alt and the system key cannot be bound, because the browser uses them (Ctrl+W closes the tab).
+- Switching "unlock everything" off again takes out parts that were never bought.
+- Left out on purpose: working mirrors (they would need the scene drawn twice) and a different plate for each car of the same model.

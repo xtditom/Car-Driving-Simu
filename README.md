@@ -25,9 +25,11 @@ Once GitHub Pages is switched on: <https://xtditom.github.io/Car-Driving-Simu/>
 | Pause | `Esc` | Start |
 | Performance overlay | `F3` | |
 
-Keys can be changed under **Settings, Controls**. On a phone, hold it sideways: steering is on the left (arrows, slider or tilt), pedals are on the right.
+Keys can be changed under **Settings, Controls**. On a phone, hold it sideways: steering is on the left (arrows, slider or tilt), pedals are on the right. With **Settings, Driving, Gearbox** on **Manual**, two shift buttons appear above the brake.
 
 To drift: tap the handbrake on the way into a bend, then keep the throttle on. More steering tightens the slide, less opens it up. Rear-wheel drive cars do this best.
+
+Races and time trials show split times against your best run.
 
 **Settings, Saved game** has a switch that unlocks every car and part.
 
