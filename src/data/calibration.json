@@ -1,0 +1,50 @@
+{
+ "pip": {
+  "power": 1.2867,
+  "cda": 1.0111
+ },
+ "vale": {
+  "power": 1.1507,
+  "cda": 0.9276
+ },
+ "sorrel": {
+  "power": 1.1141,
+  "cda": 0.8218
+ },
+ "drover": {
+  "power": 0.9393,
+  "cda": 1.6575
+ },
+ "tarn": {
+  "power": 0.9181,
+  "cda": 1.5914
+ },
+ "sway": {
+  "power": 1.05,
+  "cda": 0.9721
+ },
+ "ironside": {
+  "power": 0.7916,
+  "cda": 0.9686
+ },
+ "grit": {
+  "power": 0.9036,
+  "cda": 1.1126
+ },
+ "tern": {
+  "power": 1.0793,
+  "cda": 0.8301
+ },
+ "meridian": {
+  "power": 0.8427,
+  "cda": 0.7167
+ },
+ "falce": {
+  "power": 1.0997,
+  "cda": 0.9095
+ },
+ "sable": {
+  "power": 0.8476,
+  "cda": 0.8837
+ }
+}
