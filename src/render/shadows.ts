@@ -18,11 +18,11 @@ export class SunShadows {
     this.radii = q.shadowRadii;
     q.shadowSizes.forEach((size, i) => {
       const l = new THREE.DirectionalLight(0xffffff, 1);
-      l.castShadow = true;
+      l.castShadow = size > 0;
       const r = this.radii[i]!, s = l.shadow;
-      s.mapSize.set(size, size);
+      s.mapSize.set(size || 16, size || 16);
       s.camera = new THREE.OrthographicCamera(-r, r, r, -r, 1, 900);
-      const texel = (2 * r) / size;
+      const texel = (2 * r) / (size || 16);
       s.normalBias = texel * 1.6;
       s.bias = -0.00006 - texel * 0.00035;
       s.radius = i === 0 ? 2.2 : 1.6;

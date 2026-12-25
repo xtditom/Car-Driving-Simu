@@ -1,4 +1,3 @@
-import { CITY, HARBOR } from '../data/roads';
 import type { WorldData } from '../world';
 import { GRID, CELL, ORIGIN } from '../world/terrain';
 import type { Road } from '../world/network';
@@ -34,15 +33,21 @@ export function drawCounty(data: WorldData, size: number): HTMLCanvasElement {
   g.imageSmoothingQuality = 'high';
   g.drawImage(s, 0, 0, size, size);
   g.scale(size / 3200, size / 3200); g.translate(1600, 1600);
-  g.lineJoin = g.lineCap = 'round';
-  void CITY; void HARBOR;
-  const order = [...data.net.roads].sort((a, b) => a.cls.priority - b.cls.priority), paths = order.map((r) => roadPath(r));
-  order.forEach((r, i) => { g.strokeStyle = 'rgba(12,20,20,.75)'; g.lineWidth = (COLOR[r.def.cls]?.[1] ?? 9) + 9; g.stroke(paths[i]!); });
-  order.forEach((r, i) => { const [col, w] = COLOR[r.def.cls] ?? ['#fff', 9]; g.strokeStyle = col; g.lineWidth = w; g.stroke(paths[i]!); });
+  roadPainter(data)(g);
   return c;
 }
 
-export interface Blip { x: number; z: number; color: string; r?: number; shape?: 'dot' | 'flag' | 'ring'; }
+/** Strokes all roads into a context whose units are metres. */
+export function roadPainter(data: WorldData): (g: CanvasRenderingContext2D) => void {
+  const order = [...data.net.roads].sort((a, b) => a.cls.priority - b.cls.priority), paths = order.map((r) => roadPath(r));
+  return (g) => {
+    g.lineJoin = g.lineCap = 'round';
+    order.forEach((r, i) => { g.strokeStyle = 'rgba(12,20,20,.75)'; g.lineWidth = (COLOR[r.def.cls]?.[1] ?? 9) + 9; g.stroke(paths[i]!); });
+    order.forEach((r, i) => { const [col, w] = COLOR[r.def.cls] ?? ['#fff', 9]; g.strokeStyle = col; g.lineWidth = w; g.stroke(paths[i]!); });
+  };
+}
+
+export interface Blip { x: number; z: number; color: string; r?: number; shape?: 'dot' | 'sign' | 'ring'; }
 
 /** Heading-up map in the corner of the screen. */
 export class MiniMap {
@@ -62,6 +67,7 @@ export class MiniMap {
     if (this.route) { g.lineJoin = g.lineCap = 'round'; g.strokeStyle = 'rgba(15,40,40,.8)'; g.lineWidth = 9 / k; g.stroke(this.route); g.strokeStyle = '#f7b500'; g.lineWidth = 5.5 / k; g.stroke(this.route); }
     for (const p of blips) {
       const r = ((p.r ?? 4) * dpr) / k; g.beginPath(); g.arc(p.x, p.z, r, 0, 7); g.fillStyle = p.color; g.strokeStyle = '#15191c'; g.lineWidth = (1.6 * dpr) / k;
+      if (p.shape === 'sign') { g.save(); g.translate(p.x, p.z); g.rotate(-heading + Math.PI / 4); g.beginPath(); g.rect(-r, -r, r * 2, r * 2); g.fill(); g.stroke(); g.restore(); continue; }
       if (p.shape === 'ring') { g.strokeStyle = p.color; g.lineWidth = (3 * dpr) / k; g.stroke(); } else { g.fill(); g.stroke(); }
     }
     g.setTransform(1, 0, 0, 1, w / 2, h * 0.64); const s = dpr * 7;

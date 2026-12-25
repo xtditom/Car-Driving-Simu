@@ -15,12 +15,26 @@ export class Hud {
   private place = h('div.place.sign', h('strong'), h('small'));
   readonly race = h('div.race'); readonly board = h('div.board'); readonly big = h('div.big'); readonly drift = h('div.drift'); private toastEl = h('div.toast'); readonly wrong = h('div.wrong', 'Wrong way');
   readonly perf = h('div.perf.hidden');
+  /** What the interact key does here. Can be tapped. */
+  private prompt = h('button.prompt.sign', { tabindex: '-1', onclick: () => this.onPrompt?.() }); private promptText = '';
+  private hint = h('div.hint-plate');
+  onPrompt: (() => void) | null = null;
   private placeT = 0; private toastT = 0; private bigT = 0; private rpmS = 0;
   private lastSpeed = -1; private lastGear = '';
 
   constructor(private map: MiniMap) {
-    this.root.append(h('div.gauge', this.gauge, h('div.aids', this.abs, this.tc), this.speed, this.unit, this.gear), h('div.minimap', map.canvas), this.place, this.race, this.board, this.drift, this.big, this.toastEl, this.wrong, this.perf);
+    this.root.append(h('div.gauge', this.gauge, h('div.aids', this.abs, this.tc), this.speed, this.unit, this.gear), h('div.minimap', map.canvas), this.place, this.race, this.board, this.drift, this.big, this.toastEl, this.wrong, this.prompt, this.hint, this.perf);
   }
+
+  setRoute(p: Path2D | null) { this.map.route = p; }
+  /** Offers something to do. Null takes the offer away. */
+  offer(o: { key: string; title: string; sub: string } | null) {
+    const t = o ? `${o.key}|${o.title}|${o.sub}` : ''; if (t === this.promptText) return; this.promptText = t;
+    if (o) this.prompt.replaceChildren(h('span.key', o.key), h('span', h('strong', o.title), h('small', o.sub)));
+    this.prompt.classList.toggle('in', !!o);
+  }
+  /** Teaching line above the bottom edge. */
+  teach(kids: (Node | string)[] | null) { this.hint.replaceChildren(...(kids ?? [])); this.hint.classList.toggle('in', !!kids); }
 
   show(on: boolean) { this.root.classList.toggle('off', !on); }
   setUnit(mph: boolean) { this.mph = mph; this.unit.textContent = mph ? 'mph' : 'km/h'; }

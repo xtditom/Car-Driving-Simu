@@ -25,6 +25,8 @@ export class Vehicle {
   readonly wheels: WheelState[] = [];
   readonly controls: Controls = { steer: 0, throttle: 0, brake: 0, handbrake: 0 };
   assists: Assists = { ...DEFAULT_ASSISTS };
+  /** The driver's own setting for how fast keys turn the wheel. */
+  steerPace = 1;
   /** AI and replays set the wheel angle directly. */
   directSteer = false;
 
@@ -495,7 +497,7 @@ export class Vehicle {
     }
     const target = clamp(c.steer, -1, 1);
     const easing = Math.abs(target) < Math.abs(this.steerInput) || target * this.steerInput < 0;
-    const rate = (easing ? 6.5 : lerp(4.4, 2.5, smoothstep(6, 45, v))) * s.steer.rate;
+    const rate = (easing ? 6.5 : lerp(4.4, 2.5, smoothstep(6, 45, v))) * s.steer.rate * this.steerPace;
     this.steerInput = approach(this.steerInput, target, rate * dt);
     // Shape the input so that half input asks for half of the available grip.
     const { c: sc, b: sb } = this.shapeCache[this.wheels[0]!.surface]!;

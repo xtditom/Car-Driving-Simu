@@ -18,7 +18,7 @@ const rampTo = (p: AudioParam, v: number, t: number, k = 0.04) => p.setTargetAtT
 export class Audio {
   ctx: AudioContext | null = null;
   readonly vol: Volumes = { master: 0.8, engine: 0.8, effects: 0.8, music: 0.5, ambience: 0.7 };
-  bus!: { master: GainNode; engine: GainNode; effects: GainNode; music: GainNode; ambience: GainNode; reverb: GainNode };
+  bus!: { master: GainNode; engine: GainNode; effects: GainNode; music: GainNode; ambience: GainNode; reverb: GainNode; ui: GainNode };
   noise!: AudioBuffer;
   private loops = new Map<string, { rpm: number; load: AudioBuffer; coast: AudioBuffer }[]>();
   private amb: Record<'sea' | 'wind' | 'birds' | 'city' | 'rain' | 'rainIn' | 'crickets', GainNode> | null = null;
@@ -45,7 +45,7 @@ export class Audio {
     conv.buffer = this.impulse(c);
     conv.connect(master);
     const reverb = c.createGain(); reverb.gain.value = 0; reverb.connect(conv);
-    this.bus = { master, engine: g(master), effects: g(master), music: g(master), ambience: g(master), reverb };
+    this.bus = { master, engine: g(master), effects: g(master), music: g(master), ambience: g(master), reverb, ui: g(master) };
     this.bus.engine.connect(reverb); this.bus.effects.connect(reverb);
     this.noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate);
     const d = this.noise.getChannelData(0), r = new Rng(11);
@@ -59,7 +59,7 @@ export class Audio {
     const t = this.ctx.currentTime, v = this.vol;
     rampTo(this.bus.master.gain, this.muted ? 0 : v.master * 0.9, t);
     rampTo(this.bus.engine.gain, v.engine, t); rampTo(this.bus.effects.gain, v.effects, t);
-    rampTo(this.bus.music.gain, v.music * 0.55, t); rampTo(this.bus.ambience.gain, v.ambience, t);
+    rampTo(this.bus.music.gain, v.music * 0.55, t); rampTo(this.bus.ui.gain, v.effects, t); rampTo(this.bus.ambience.gain, v.ambience, t);
   }
 
   setPaused(p: boolean) {
@@ -133,11 +133,11 @@ export class Audio {
   blowOff(k: number) { this.burst({ f0: 3600, f1: 1500, q: 1.4, t: 0.22 + 0.16 * k, gain: 0.16 * k, attack: 0.012 }); }
   pop(k: number) { const n = 1 + Math.floor(this.rng.next() * 3); for (let i = 0; i < n; i++) { const d = i * (0.05 + this.rng.next() * 0.07); this.burst({ type: 'lowpass', f0: 1700, f1: 200, t: 0.07, gain: 0.5 * k, delay: d }); this.tone({ f0: 130, f1: 50, t: 0.07, gain: 0.3 * k, delay: d }); } }
   ui(kind: 'move' | 'ok' | 'back' | 'deny' | 'buy') {
-    const e = { move: () => this.tone({ f0: 620, f1: 560, t: 0.035, gain: 0.05, type: 'triangle' }), ok: () => { this.tone({ f0: 520, f1: 540, t: 0.07, gain: 0.09, type: 'triangle' }); this.tone({ f0: 780, f1: 790, t: 0.1, gain: 0.08, type: 'triangle', delay: 0.05 }); }, back: () => this.tone({ f0: 480, f1: 330, t: 0.09, gain: 0.08, type: 'triangle' }), deny: () => { this.tone({ f0: 190, f1: 170, t: 0.12, gain: 0.12, type: 'square' }); }, buy: () => { [660, 880, 1320].forEach((f, i) => this.tone({ f0: f, t: 0.18, gain: 0.09, type: 'triangle', delay: i * 0.07 })); } }[kind];
+    const e = { move: () => this.tone({ to: this.bus?.ui, f0: 620, f1: 560, t: 0.035, gain: 0.05, type: 'triangle' }), ok: () => { this.tone({ to: this.bus?.ui, f0: 520, f1: 540, t: 0.07, gain: 0.09, type: 'triangle' }); this.tone({ to: this.bus?.ui, f0: 780, f1: 790, t: 0.1, gain: 0.08, type: 'triangle', delay: 0.05 }); }, back: () => this.tone({ to: this.bus?.ui, f0: 480, f1: 330, t: 0.09, gain: 0.08, type: 'triangle' }), deny: () => { this.tone({ to: this.bus?.ui, f0: 190, f1: 170, t: 0.12, gain: 0.12, type: 'square' }); }, buy: () => { [660, 880, 1320].forEach((f, i) => this.tone({ to: this.bus?.ui, f0: f, t: 0.18, gain: 0.09, type: 'triangle', delay: i * 0.07 })); } }[kind];
     e();
   }
-  beep(go: boolean) { this.tone({ f0: go ? 880 : 440, t: go ? 0.6 : 0.2, gain: 0.22, type: 'triangle' }); this.tone({ f0: go ? 1760 : 880, t: go ? 0.4 : 0.12, gain: 0.07 }); }
-  chime(good: boolean) { (good ? [523, 659, 784, 1046] : [392, 370, 330]).forEach((f, i) => this.tone({ f0: f, t: 0.5, gain: 0.1, type: 'triangle', delay: i * 0.09 })); }
+  beep(go: boolean) { this.tone({ to: this.bus?.ui, f0: go ? 880 : 440, t: go ? 0.6 : 0.2, gain: 0.22, type: 'triangle' }); this.tone({ to: this.bus?.ui, f0: go ? 1760 : 880, t: go ? 0.4 : 0.12, gain: 0.07 }); }
+  chime(good: boolean) { (good ? [523, 659, 784, 1046] : [392, 370, 330]).forEach((f, i) => this.tone({ to: this.bus?.ui, f0: f, t: 0.5, gain: 0.1, type: 'triangle', delay: i * 0.09 })); }
   horn(id: string): () => void {
     if (!this.ready) return () => undefined;
     const c = this.ctx!, g = c.createGain(), f = c.createBiquadFilter(), low = id === 'drover' || id === 'tarn' || id === 'ironside';

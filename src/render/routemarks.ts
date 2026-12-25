@@ -13,7 +13,7 @@ export class RouteMarks {
   private mats: THREE.Material[] = [];
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private p = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
 
-  constructor(r: Route, atlas: THREE.Texture, o: { start: number; finish: number; trap?: number; checks: number[] }) {
+  constructor(r: Route, atlas: THREE.Texture, o: { /** False where a gantry already stands over the line. */ gate: boolean; start: number; finish: number; trap?: number; checks: number[] }) {
     const mat = new THREE.MeshStandardMaterial({ map: atlas, vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, emissiveMap: atlas, emissive: 0xffffff, emissiveIntensity: 0.12 });
     this.mats.push(mat);
     const solid = new Quads();
@@ -26,7 +26,7 @@ export class RouteMarks {
       for (const f of [-1, 1]) solid.quad(P(f * b, H + 0.02, -f * 0.21), P(-f * b, H + 0.02, -f * 0.21), P(-f * b, H + 1.13, -f * 0.21), P(f * b, H + 1.13, -f * 0.21), [1, 1, 1], cell);
       if (cell === 'finish') for (const k of [-1, 1]) for (const f of [-1, 1]) solid.quad(P(k * w - f * 0.25, 0.4, -f * 0.26), P(k * w + f * 0.25, 0.4, -f * 0.26), P(k * w + f * 0.25, 5, -f * 0.26), P(k * w - f * 0.25, 5, -f * 0.26), [1, 1, 1], 'checker');
     };
-    if (r.loop) gate(0, 'finish'); else { gate(o.start, 'start'); if (o.trap === undefined) gate(o.finish, 'finish'); }
+    if (r.loop) { if (o.gate) gate(0, 'finish'); } else { gate(o.start, 'start'); if (o.trap === undefined) gate(o.finish, 'finish'); }
     if (o.trap !== undefined) {
       // Camera post on both sides with a yellow box, and a painted beam over the road.
       const i = sampleS(r, o.trap), w = r.hw[i]! + 1.2, x = r.x[i]!, y = r.y[i]!, z = r.z[i]!, tx = r.tx[i]!, tz = r.tz[i]!, P = (u: number, h: number, f: number): V3 => [x - tz * u + tx * f, y + h, z + tx * u + tz * f];

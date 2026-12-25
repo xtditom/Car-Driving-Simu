@@ -51,15 +51,20 @@ function join(a: P[], b: P[], joints: Route['joints']): P[] {
   return [...a.slice(0, -1 - cut), s, ...mid, ...b.slice(cut)];
 }
 
-export function buildRoute(net: Network, legs: readonly Leg[], loop = false): Route {
+/** `shift` moves the start line of a closed route along it, in metres from where the first leg begins. */
+export function buildRoute(net: Network, legs: readonly Leg[], loop = false, shift = 0): Route {
   const joints: Route['joints'] = [];
   let pts = legPoints(net, legs[0]!);
+  const first = pts[0]!;
   for (const l of legs.slice(1)) pts = join(pts, legPoints(net, l), joints);
   if (loop) {
     // Close the ring by joining the end to a copy of the start, then dropping the doubled part.
     if (Math.hypot(pts[0]!.x - pts.at(-1)!.x, pts[0]!.z - pts.at(-1)!.z) > 6) throw new Error('route does not close');
     const half = pts.length >> 1, c = join(pts.slice(half), pts.slice(0, half + 1), joints);
     pts = c.slice(0, -1);
+    let at = 0, best = 1e18; pts.forEach((p, i) => { const d = (p.x - first.x) ** 2 + (p.z - first.z) ** 2; if (d < best) { best = d; at = i; } });
+    at = (((at + Math.round(shift / STEP)) % pts.length) + pts.length) % pts.length;
+    pts = [...pts.slice(at), ...pts.slice(0, at)];
   }
   // Even spacing.
   const src = loop ? [...pts, pts[0]!] : pts, cum = [0];

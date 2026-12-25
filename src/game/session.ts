@@ -11,6 +11,7 @@ import { CarActor } from './actor';
 import type { Figures } from './bench';
 import type { Drive, Mode } from './drive';
 import { DriftScore } from './drift';
+import { Film } from './film';
 import { Driver, SKILL, speedPlan, type Rival } from './driver';
 import { GhostPlayer, GhostRecorder, type GhostPose, type GhostRun } from './ghost';
 import { pickField, specOf, type RivalCar } from './rivals';
@@ -35,6 +36,7 @@ export class Session implements Mode {
   onFinish: ((r: SessionResult) => void) | null = null;
   readonly entries: Entry[] = [];
   readonly drift: DriftScore | null = null;
+  readonly film: Film;
   private me: Entry;
   private track: Tracker;
   private lap = 0;
@@ -54,9 +56,10 @@ export class Session implements Mode {
   private trapSpeed = 0;
   private cells: Record<string, HTMLElement> = {};
   private flash = 0;
+  private after = 0;
 
   constructor(private d: Drive, readonly e: EventDef, private o: SessionOptions) {
-    const r = (this.route = buildRoute(d.d.world.net, e.legs, e.loop)), wet = d.physics.ground.wetness;
+    const r = (this.route = buildRoute(d.d.world.net, e.legs, e.loop, e.shift)), wet = d.physics.ground.wetness;
     this.finish = e.trapAt ?? finishAt(r, e.laps);
     this.track = new Tracker(r);
     const slots = e.rivals + 1, mine = slots > 1 ? Math.ceil(slots / 2) : 0, field: RivalCar[] = e.rivals ? pickField(e, o.rating, o.difficulty, (Date.now() / 1000) | 0) : [];
@@ -84,7 +87,8 @@ export class Session implements Mode {
       d.d.stage.scene.add(this.ghostCar.node);
     }
     const checks: number[] = [], gap = r.length / Math.max(2, Math.round(r.length / 380)); for (let s = gap; s < (e.trapAt ?? r.length - (r.loop ? 60 : 160)); s += gap) checks.push(s);
-    this.marks = new RouteMarks(r, o.atlas, { start: this.startLine, finish: this.finish, trap: e.trapAt, checks }); d.d.stage.scene.add(this.marks.group);
+    this.marks = new RouteMarks(r, o.atlas, { gate: e.legs[0]!.road !== 'ring', start: this.startLine, finish: this.finish, trap: e.trapAt, checks }); d.d.stage.scene.add(this.marks.group);
+    this.film = new Film(this.entries.map((q) => q.actor));
     this.buildHud();
   }
 
@@ -108,6 +112,8 @@ export class Session implements Mode {
   step(dt: number) {
     const v = this.d.player.vehicle, r = this.route, p = v.pose;
     this.time += dt;
+    // A moment after the flag belongs to the film as well.
+    if (this.time > -1.2 && (this.state !== 'done' || (this.after += dt) < 2.6)) this.film.record(dt);
     if (this.state === 'grid') {
       for (const q of this.entries) if (q.driver) { q.actor.vehicle.controls.handbrake = 1; q.actor.vehicle.controls.throttle = this.time > -0.9 ? 0.6 : 0; }
       if (this.time >= 0) { this.state = 'run'; for (const q of this.entries) q.actor.vehicle.controls.handbrake = 0; }

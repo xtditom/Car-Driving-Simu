@@ -12,7 +12,7 @@ export interface SimResult { id: string; time: number; finished: boolean; resets
 
 /** Races AI drivers over an event without any graphics. */
 export function simulate(w: WorldData, e: EventDef, cars: SimCar[], limit = 420, trace?: (t: number, d: Driver[]) => void): SimResult[] {
-  const phys = new PhysicsWorld(w.drive), r = buildRoute(w.net, e.legs, e.loop);
+  const phys = new PhysicsWorld(w.drive), r = buildRoute(w.net, e.legs, e.loop, e.shift);
   for (const b of [...w.roads.boxes, ...w.scenery.boxes]) phys.addBox(b);
   phys.ground.wetness = e.weather === 'rain' ? 1 : 0;
   const goal = finishAt(r, e.laps);

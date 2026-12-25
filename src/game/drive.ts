@@ -14,6 +14,7 @@ import { clockText } from '../render/sky';
 import type { Hud } from '../ui/hud';
 import type { Blip } from '../ui/mapdraw';
 import { ChaseCamera } from '../view/camera';
+import { Cinema } from '../view/cinema';
 import { Fx } from '../view/fx';
 import type { WorldData } from '../world';
 import { coastX } from '../world/natural';
@@ -21,6 +22,7 @@ import { newPos, offsetPoint, roadAt, type Road } from '../world/network';
 import { PROP } from '../world/scenery/types';
 import { CarActor } from './actor';
 import { Breakables } from './breakables';
+import type { Film } from './film';
 import type { Action, Input } from './input';
 import { RoadIndex } from './roadindex';
 import { TrafficSystem } from './trafficsystem';
@@ -51,6 +53,9 @@ const hit = makeHit();
 export class Drive extends Emitter<Events> {
   readonly physics: PhysicsWorld;
   readonly cam: ChaseCamera;
+  readonly cinema: Cinema;
+  /** A recording that plays instead of the simulation. */
+  replay: Film | null = null;
   readonly fx: Fx;
   player: CarActor;
   readonly others: CarActor[] = [];
@@ -87,8 +92,12 @@ export class Drive extends Emitter<Events> {
     this.fx = new Fx(stage.scene, stage.quality);
     this.traffic = new TrafficSystem(this, stage.quality.carDetail * 0.8);
     this.player = new CarActor(this.physics, stage.scene, { id: setup.id, style: setup.style, detail: 1, player: true, spec: setup.spec, power: setup.power });
-    this.cam = new ChaseCamera(stage.camera, (x, z, y) => { world.drive.query(x, z, y, hit); return hit.y; }, (o, v, m) => this.physics.castRay(o.x, o.y, o.z, v.x, v.y, v.z, m));
+    this.cam = new ChaseCamera(stage.camera, this.ground, this.clear); this.cinema = new Cinema(stage.camera, this.ground, this.clear);
   }
+
+  /** Height of the ground, and free distance along a ray, for cameras. */
+  readonly ground = (x: number, z: number, y: number) => { this.d.world.drive.query(x, z, y, hit); return hit.y; };
+  readonly clear = (o: THREE.Vector3, v: THREE.Vector3, m: number) => this.physics.castRay(o.x, o.y, o.z, v.x, v.y, v.z, m);
 
   /** Swaps the player's car for another where it stands. */
   setPlayer(setup: PlayerSetup) {
@@ -175,19 +184,20 @@ export class Drive extends Emitter<Events> {
     this.frameNo++;
     input.poll();
     this.actions();
-    if (!this.paused) this.simulate(dt);
+    if (!this.paused) { if (this.replay) this.replay.play(dt * this.timeScale); else this.simulate(dt); }
     const live = this.paused ? 0 : dt * this.timeScale;
     for (const c of cars) c.sync(this.alpha, live);
     const s = p.subject();
-    if (!this.external) {
+    if (this.replay) this.cinema.update(live, s, this.ahead);
+    else if (!this.external) {
       this.cam.lookBack = input.held('lookBack');
       this.cam.update(live, s, this.paused ? { x: 0, y: 0 } : input.drag, input.look);
     }
     input.drag.x = input.drag.y = input.drag.wheel = 0;
-    if (!this.paused) this.mode.frame?.(live);
+    if (!this.paused && !this.replay) this.mode.frame?.(live);
 
     const night = G.uNight.value;
-    if (this.lampsAuto) p.lightsOn = night > 0.25 || stage.sky.weather === 'fog' || stage.sky.weather === 'rain' || this.inTunnel(p.pos);
+    if (this.lampsAuto && !this.replay) p.lightsOn = night > 0.25 || stage.sky.weather === 'fog' || stage.sky.weather === 'rain' || this.inTunnel(p.pos);
     this.headlights(p);
     this.shadeAndGlow(cars);
     if (live > 0) {
@@ -201,13 +211,19 @@ export class Drive extends Emitter<Events> {
     this.breakables.frame(stage.camera.position);
     this.d.scenery.update(stage.camera, this.physics.time);
     if (!this.paused) this.sounds(dt, cars);
-    this.readouts(dt, s.heading, hud);
+    if (!this.replay) this.readouts(dt, s.heading, hud);
     const pipe = stage.pipeline, inside = this.cam.mode === 'cockpit' || this.cam.mode === 'hood';
     pipe.blur = this.external ? 0 : smoothstep(24, 95, p.vehicle.speed) * 0.85;
     pipe.nearKeep = inside ? 2.5 : 9.5;
     stage.render(this.paused ? 0 : dt, p.pos);
     void audio;
   }
+
+  startReplay(f: Film) { this.replay = f; f.t = 0; f.play(0); this.external = true; this.cinema.cut(); }
+  stopReplay() { this.replay?.stop(); this.replay = null; }
+  private future = new Float32Array(32); private aheadPos = new THREE.Vector3();
+  /** Where the filmed car will be in a moment. */
+  private ahead = (dt: number) => { const f = this.replay!; f.at(f.cars.indexOf(this.player), f.t + dt, this.future); return this.aheadPos.set(this.future[0]!, this.future[1]!, this.future[2]!); };
 
   private inTunnel(p: THREE.Vector3) { return this.open(p) < 0.6; }
   private open(p: THREE.Vector3) {

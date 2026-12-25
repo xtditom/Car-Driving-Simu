@@ -69,6 +69,7 @@ uniform float uBloom, uUseAO, uBlur, uExposure, uVignette, uGrain, uSeed, uSat, 
 uniform vec3 uTint, uShadowTint;
 uniform vec2 uCentre;
 uniform vec4 uDrops;
+uniform vec2 uLens;
 float lin( float d ) { return uNF.x * uNF.y / ( uNF.y - d * ( uNF.y - uNF.x ) ); }
 float hash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 /** Filmic curve with a soft toe and a long shoulder that keeps hue in bright areas. */
@@ -103,6 +104,17 @@ void main() {
     uv += f * s * 0.045;
   }
   float depth = lin( texture2D( tDepth, uv ).r );
+  if ( uLens.x > 0.0 ) {
+    // Photo mode: a disc of samples, as wide as the point is out of focus.
+    #define COC( D ) clamp( abs( ( D ) - uLens.y ) / ( D ) * uLens.x - 0.06 * uLens.x, 0.0, 1.0 )
+    float own = COC( depth ), a0 = hash( gl_FragCoord.xy ) * 6.2831853; vec3 s = fetch( uv ); float w = 1.0;
+    for ( int i = 1; i < 64; i ++ ) {
+      float f = sqrt( float( i ) / 64.0 ), a = a0 + float( i ) * 2.3999632; vec2 q = uv + vec2( cos( a ), sin( a ) * uRes.x / uRes.y ) * f * 0.019;
+      float dq = lin( texture2D( tDepth, q ).r ), c = COC( dq ); if ( dq > depth ) c = min( c, own );
+      float k = smoothstep( f - 0.12, f, c ); vec3 v = min( fetch( q ), vec3( 14.0 ) ); s += v * k; w += k;
+    }
+    col = s / w;
+  } else
   if ( uBlur > 0.002 ) {
     // Radial smear away from the point the car heads to. Anything close, such as the car itself, stays sharp.
     vec2 dir = ( uv - uCentre ) * vec2( 1.0, 0.8 );
@@ -142,6 +154,8 @@ export class Pipeline {
   nearKeep = 9;
   fade = 1;
   lensRain = 0;
+  /** Photo mode: opening of the lens, 0 is everything sharp, and distance in focus. */
+  readonly lens = new THREE.Vector2();
   /** Fraction of full resolution, moved by the dynamic resolution controller. */
   scale = 1;
   calls = 0;
@@ -161,7 +175,7 @@ export class Pipeline {
     tSrc: { value: null }, tBloom: { value: null }, tAO: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2() }, uNF: { value: new THREE.Vector2() },
     uBloom: { value: 0 }, uUseAO: { value: 0 }, uBlur: { value: 0 }, uExposure: { value: 1 }, uVignette: { value: 0.42 }, uGrain: { value: 0.022 }, uSeed: { value: 0 },
     uSat: { value: 1 }, uContrast: { value: 0 }, uFxaa: { value: 0 }, uFade: { value: 1 }, uNearKeep: { value: 9 }, uTint: { value: new THREE.Color() }, uShadowTint: { value: new THREE.Color() },
-    uCentre: { value: new THREE.Vector2() }, uDrops: { value: new THREE.Vector4() },
+    uCentre: { value: new THREE.Vector2() }, uDrops: { value: new THREE.Vector4() }, uLens: { value: new THREE.Vector2() },
   });
   private w = 0;
   private h = 0;
@@ -272,6 +286,7 @@ export class Pipeline {
     f.uNearKeep!.value = this.nearKeep;
     (f.uCentre!.value as THREE.Vector2).copy(this.blurCentre);
     (f.uDrops!.value as THREE.Vector4).set(this.lensRain, G.uTime.value, 0, 0);
+    (f.uLens!.value as THREE.Vector2).copy(this.lens);
     this.pass(this.final, target);
     r.setRenderTarget(null);
     r.autoClear = true;

@@ -40,7 +40,7 @@ export class Garage implements Screen {
     this.id = d.profile.data.car;
     this.base = structuredClone(this.setup);
     for (const t of TABS) this.tabs.append(h('button', { role: 'tab', 'data-t': t.id, onclick: () => { uiSound.play('ok'); this.open(t.id); } }, t.name));
-    this.el = h('div.garage', h('header', h('button.btn.quiet.back', { onclick: () => this.back() }, 'Back'), this.tabs, this.credits), h('aside', this.panel), h('div.foot', this.plate, this.stats));
+    this.el = h('div.deck.garage', h('header', h('button.btn.quiet.back', { onclick: () => this.back() }, 'Back'), this.tabs, this.credits), h('aside', this.panel), h('div.foot', this.plate, this.stats));
     d.room.show(this.id, this.setup.style); this.open('cars');
   }
 

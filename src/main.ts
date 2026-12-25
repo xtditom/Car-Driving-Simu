@@ -1,4 +1,5 @@
 import './ui/style.css';
+import './ui/screens.css';
 import { App } from './app/app';
 
 const app = new App();

@@ -12,6 +12,7 @@ import type { PhysicsWorld } from '../physics/world';
 import { G } from '../render/globals';
 import type { Subject } from '../view/camera';
 import type { Fx } from '../view/fx';
+import { FILM } from './film';
 
 const DUST: Partial<Record<number, [number, number, number]>> = {
   [Surface.Dirt]: [0.34, 0.24, 0.16], [Surface.Gravel]: [0.4, 0.37, 0.32], [Surface.Sand]: [0.62, 0.47, 0.31], [Surface.Grass]: [0.22, 0.2, 0.12], [Surface.Rock]: [0.36, 0.34, 0.31],
@@ -35,6 +36,9 @@ export class CarActor {
   /** Warning lights. */
   hazard = false;
   hornStop: (() => void) | null = null;
+  /** While a recording plays: the frame to show instead of the physics. See FILM. */
+  film: Float32Array | null = null;
+  private filmSpin = 0;
   private emitAcc = 0;
   private lastGear = 1;
   private lastThrottle = 0;
@@ -53,16 +57,17 @@ export class CarActor {
   }
 
   subject(): Subject {
-    const v = this.vehicle, g = this.visual.geo, s = v.spec;
+    const v = this.vehicle, g = this.visual.geo, s = v.spec, f = this.film;
     return {
       pos: this.pos, quat: this.quat, heading: Math.atan2(2 * (this.quat.w * this.quat.y + this.quat.x * this.quat.z), 1 - 2 * (this.quat.x ** 2 + this.quat.y ** 2)),
-      beta: v.beta, speed: v.speed, accLong: v.accLong, accLat: v.accLat, grounded: v.grounded, length: s.length, height: s.height, cg: s.cgHeight, bodyMid: v.bodyMid,
+      beta: f ? 0 : v.beta, speed: f ? Math.abs(f[FILM.speed]!) : v.speed, accLong: f ? 0 : v.accLong, accLat: f ? 0 : v.accLat, grounded: v.grounded, length: s.length, height: s.height, cg: s.cgHeight, bodyMid: v.bodyMid,
       eye: new THREE.Vector3(...g.eye), hood: new THREE.Vector3(0, g.hoodY + 0.3, -this.visual.def.physics.wheelbase * 0.2), zc: s.wheelbase * (s.weightFront - 0.5),
     };
   }
 
   /** Moves the picture to the physics pose between the last two steps. */
   sync(alpha: number, dt: number) {
+    if (this.film) { this.show(this.film, dt); return; }
     const v = this.vehicle, a = v.prev, b = v.pose, vis = this.visual;
     this.time += dt;
     this.pos.set(lerp(a.x, b.x, alpha), lerp(a.y, b.y, alpha), lerp(a.z, b.z, alpha));
@@ -82,8 +87,28 @@ export class CarActor {
     L[1] = on * 9 * night; L[2] = on ? 5 : 1.6; L[3] = on * 0.9 + (braking ? 4.5 : 0); L[4] = braking ? 7 : 0; L[5] = v.reversing && v.controls.brake > 0.05 ? 4 : 0; L[8] = 2; L[6] = L[7] = this.hazard && this.time % 0.8 < 0.4 ? 6 : 0;
   }
 
+  private show(f: Float32Array, dt: number) {
+    const vis = this.visual, L = vis.mats.lamps, flags = f[FILM.flags]!, on = flags & 2 ? 1 : 0, braking = !!(flags & 1), spec = this.vehicle.spec;
+    this.time += dt; this.pos.set(f[0]!, f[1]!, f[2]!); this.quat.set(f[3]!, f[4]!, f[5]!, f[6]!).normalize();
+    vis.node.position.copy(this.pos); vis.node.quaternion.copy(this.quat);
+    this.filmSpin += (f[FILM.speed]! * dt) / spec.radiusF;
+    for (let i = 0; i < 4; i++) vis.setWheel(i, f[FILM.hub + i]!, i < 2 ? f[FILM.steer]! : 0, i < 2 ? this.filmSpin : (this.filmSpin * spec.radiusF) / spec.radiusR);
+    L[1] = on * 9; L[2] = on ? 5 : 1.6; L[3] = on * 0.9 + (braking ? 4.5 : 0); L[4] = braking ? 7 : 0; L[5] = L[6] = L[7] = 0;
+  }
+  private showEffects(f: Float32Array, dt: number, fx: Fx, near: number) {
+    this.emitAcc += dt * 60 * near * fx.density; const n = Math.floor(this.emitAcc); this.emitAcc -= n;
+    const slip = f[FILM.slip]!, loose = f[FILM.loose]!, sp = Math.abs(f[FILM.speed]!), wet = this.world.ground.wetness, r = Math.random, d = DUST[loose], spec = this.vehicle.spec, w = this.v.set(0, 0, -1).applyQuaternion(this.quat), vx = w.x * sp * 0.22, vz = w.z * sp * 0.22;
+    for (let k = 0; k < n; k++) for (const s of [-1, 1]) {
+      const spray = wet > 0.35 && sp > 9 && !d, amt = d ? clamp01(sp / 26) * 0.6 + slip * 0.9 : spray ? clamp01(sp / 40) * wet * 0.8 : slip * 0.95;
+      if ((!d && !spray && slip < 0.12) || r() > amt) continue;
+      const q = new THREE.Vector3(s * spec.track * 0.5, 0.12 - spec.cgHeight, spec.wheelbase * spec.weightFront).applyQuaternion(this.quat).add(this.pos), c = 0.8 + r() * 0.1, col = d ?? [c, c, c];
+      fx.smoke.emit({ ground: q.y - 0.1, x: q.x, y: q.y, z: q.z, vx: vx + (r() - 0.5) * 1.6, vy: 0.5 + r(), vz: vz + (r() - 0.5) * 1.6, life: spray ? 0.6 : 1 + r() * 1.2, size: 0.45, grow: 2.2, r: col[0], g: col[1], b: col[2], a: spray ? 0.12 : d ? 0.3 : 0.32 * slip });
+    }
+  }
+
   /** Smoke, dust, spray and tyre marks. `near` scales with distance to the camera. */
   effects(dt: number, fx: Fx, near: number) {
+    if (this.film) { this.showEffects(this.film, dt, fx, near); return; }
     const v = this.vehicle, wet = this.world.ground.wetness, vel = v.body.linvel();
     this.emitAcc += dt * 60 * near * fx.density;
     const n = Math.floor(this.emitAcc);
@@ -128,7 +153,7 @@ export class CarActor {
       const s = SURFACES[w.surface]!;
       if (s.loose < 0.2) squeal = Math.max(squeal, smoothstep(0.92, 1.9, w.rho) * smoothstep(1.2, 6, w.slide)); else if (w.surface === Surface.Grass || w.surface === Surface.Sand) grass += 0.25; else gravel += 0.25;
     }
-    const noise: CarNoise = { rpm: d.rpm, throttle: d.load, boost: d.boost, speed: sp, squeal, gravel, grass, wet: this.world.ground.wetness, airborne: v.grounded === 0 };
+    const f = this.film, noise: CarNoise = f ? { rpm: f[FILM.rpm]!, throttle: f[FILM.load]!, boost: 0, speed: Math.abs(f[FILM.speed]!), squeal: f[FILM.loose]! ? 0 : smoothstep(0.1, 0.8, f[FILM.slip]!), gravel: f[FILM.loose]! ? 0.8 : 0, grass: 0, wet: this.world.ground.wetness, airborne: false } : { rpm: d.rpm, throttle: d.load, boost: d.boost, speed: sp, squeal, gravel, grass, wet: this.world.ground.wetness, airborne: v.grounded === 0 };
     let dop = 1;
     if (listener) {
       const vel = v.body.linvel(), dx = this.pos.x - listener.x, dz = this.pos.z - listener.z, l = Math.hypot(dx, dz) || 1;
@@ -136,14 +161,14 @@ export class CarActor {
       this.voice.place(this.pos.x, this.pos.y, this.pos.z, listener.x, listener.y, listener.z, listener.rx, listener.rz);
     }
     this.voice.update(noise, dt, inside, level, dop);
-    if (this.player) {
+    if (this.player && !f) {
       if (d.gear !== this.lastGear) { if (this.def.physics.gearKmh.length > 1) a.shift(d.gear > this.lastGear, d.load); this.lastGear = d.gear; }
       const lift = this.lastThrottle > 0.7 && v.controls.throttle < 0.2;
       if (lift && d.boost > 0.5) a.blowOff(d.boost);
       if (lift && this.def.sound.rasp > 0.5 && !this.def.sound.electric && d.rpm > this.def.physics.engine.redline * 0.68 && Math.random() < 0.7) { a.pop(this.def.sound.rasp * 0.4); this.flame = 0.12; }
       this.lastThrottle = lift ? 0 : Math.max(v.controls.throttle, this.lastThrottle * 0.9);
     }
-    if (v.impact && this.time - this.soundHit > 0.11) { this.soundHit = this.time; if (level > 0.2) a.impact(v.impact.strength * level); }
+    if (!f && v.impact && this.time - this.soundHit > 0.11) { this.soundHit = this.time; if (level > 0.2) a.impact(v.impact.strength * level); }
   }
   private soundHit = -1;
   flame = 0;

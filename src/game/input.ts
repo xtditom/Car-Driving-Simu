@@ -2,19 +2,19 @@ import { clamp, clamp01 } from '../core/math';
 
 export type Action =
   | 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'shiftUp' | 'shiftDown' | 'reset' | 'camera' | 'lookBack'
-  | 'horn' | 'lights' | 'map' | 'photo' | 'pause';
+  | 'horn' | 'lights' | 'interact' | 'map' | 'photo' | 'pause';
 
 export const ACTION_LABEL: Record<Action, string> = {
   throttle: 'Accelerate', brake: 'Brake / reverse', left: 'Steer left', right: 'Steer right', handbrake: 'Handbrake', shiftUp: 'Shift up', shiftDown: 'Shift down',
-  reset: 'Reset car', camera: 'Change camera', lookBack: 'Look back', horn: 'Horn', lights: 'Headlights', map: 'Map', photo: 'Photo mode', pause: 'Pause',
+  reset: 'Reset car', camera: 'Change camera', lookBack: 'Look back', horn: 'Horn', lights: 'Headlights', interact: 'Start event here', map: 'Map', photo: 'Photo mode', pause: 'Pause',
 };
 export type Bindings = Record<Action, string[]>;
 export const DEFAULT_BINDINGS: Bindings = {
   throttle: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], handbrake: ['Space'],
-  shiftUp: ['KeyE'], shiftDown: ['KeyQ'], reset: ['KeyR'], camera: ['KeyC'], lookBack: ['KeyB'], horn: ['KeyH'], lights: ['KeyL'], map: ['KeyM'], photo: ['KeyP'], pause: ['Escape'],
+  shiftUp: ['KeyE'], shiftDown: ['KeyQ'], reset: ['KeyR'], camera: ['KeyC'], lookBack: ['KeyB'], horn: ['KeyH'], lights: ['KeyL'], interact: ['KeyF', 'Enter'], map: ['KeyM'], photo: ['KeyP'], pause: ['Escape'],
 };
 /** Standard gamepad mapping. */
-const PAD: Partial<Record<Action, number>> = { handbrake: 0, reset: 3, camera: 2, lookBack: 10, shiftUp: 5, shiftDown: 4, horn: 11, lights: 12, map: 8, pause: 9, photo: 13 };
+const PAD: Partial<Record<Action, number>> = { handbrake: 0, reset: 3, camera: 2, lookBack: 10, shiftUp: 5, shiftDown: 4, horn: 11, lights: 12, interact: 15, map: 8, pause: 9, photo: 13 };
 
 export const keyName = (c: string) =>
   c.replace(/^Key|^Digit/, '').replace(/^Arrow(.*)$/, (_, d: string) => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' })[d] ?? d).replace('Escape', 'Esc').replace('ShiftLeft', 'L Shift').replace('ShiftRight', 'R Shift').replace('ControlLeft', 'L Ctrl').replace('Numpad', 'Num ');
