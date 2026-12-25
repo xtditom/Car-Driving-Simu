@@ -73,6 +73,20 @@ describe('ghost', () => {
   it('ignores damaged files', () => { localStorage.setItem('merrow.ghost.bad', '{"v":1,"car":"pip","time":3,"style":{},"data":"%%%"}'); expect(loadGhost('bad')).toBeNull(); expect(loadGhost('none')).toBeNull(); });
 });
 
+describe('rivals', () => {
+  it('get away from the line, also in rain and with a bend ahead', () => {
+    for (const id of ['cross', 'shore', 'exchange']) {
+      const e = eventById(id)!, r = buildRoute(w.net, e.legs, e.loop, e.shift), phys = new PhysicsWorld(w.drive), def = carById('vale'), spec = buildSpec(def, stockSetup(def)), pw = POWER_SCALE.vale!, v = phys.addVehicle(spec, pw);
+      phys.ground.wetness = e.weather === 'rain' ? 1 : 0;
+      const d = new Driver(v, r, speedPlan(r, spec, testDriveNow(spec, pw), pw, SKILL.normal, phys.ground.wetness), { ...SKILL.normal }), i = sampleS(r, 60);
+      v.place(r.x[i]!, r.z[i]!, Math.atan2(-r.tx[i]!, -r.tz[i]!), r.y[i]! + 1.5); d.relocate();
+      for (let n = 0; n < 4 / DT; n++) { d.step(DT, [d]); phys.step(); }
+      expect(v.speed * 3.6, id).toBeGreaterThan(38);
+      phys.dispose();
+    }
+  });
+});
+
 describe('navigator', () => {
   it('finds a road from every event to every other', () => {
     const nav = new Navigator(w.net, new RoadIndex(w.net)), sites = eventSites(w.net);

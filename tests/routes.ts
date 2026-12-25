@@ -12,7 +12,8 @@ export function soloRuns(part: number, of: number) {
     EVENTS.forEach((e, i) => {
       if (i % of !== part) return;
       it(e.name, () => {
-        for (const id of ['pip', 'falce', 'tarn']) {
+        // The strongest car on the loosest road once ran wide on every try.
+        for (const id of ['pip', 'falce', 'tarn', ...(e.id === 'drywash' ? ['sable'] : [])]) {
           const [r] = simulate(w, { ...e, laps: 1 }, [{ id, skill: 'hard' }], 260);
           expect(r!.finished, `${id} finished`).toBe(true);
           expect(r!.resets, `${id} resets`).toBe(0);

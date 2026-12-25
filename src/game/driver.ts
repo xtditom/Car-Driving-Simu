@@ -94,6 +94,8 @@ export class Driver implements Rival {
     let want = Math.min(this.plan[i]!, this.plan[ahead]!) * this.pace, need = Math.max(0, (this.plan[ahead]! ** 2 - this.plan[after]! ** 2) / (16 * 1));
     want = Math.min(want, this.limit);
     want = this.traffic(others, want, i);
+    // Running wide: slow down until the car is back on the road.
+    const wide = Math.abs(this.u) - r.hw[i]! + this.width / 2; if (wide > 0.4) want = Math.min(want, Math.max(9, V + 1 - wide * 1.4));
 
     // Ease the shift so that lane changes stay smooth at speed.
     const rate = lerp(2.2, 3.6, smoothstep(5, 40, V));
@@ -111,7 +113,10 @@ export class Driver implements Rival {
 
     // Pedals.
     const err = want - V, slide = smoothstep(0.1, 0.35, Math.abs(v.beta)) * k;
-    if (err > -0.4) { c.throttle = clamp01(0.32 + err * 0.6) * (1 - slide * 0.6) * (need > 2 ? 0.4 : 1); c.brake = 0; }
+    // Easing off before a braking point only makes sense close to the planned speed.
+    // Only the grip that the bend leaves over can go into the throttle. Matters for strong cars and on loose ground.
+    const push = (S.engine.kw * 1000) / (S.mass * Math.max(9, V)), left = Math.sqrt(Math.max(0.05, 1 - use * use)) * mu * G * 1.15, foot = lerp(1, clamp01(left / push), k);
+    if (err > -0.4) { c.throttle = Math.min(foot, clamp01(0.32 + err * 0.6)) * (1 - slide * 0.6) * (need > 2 && err < 2.5 ? 0.4 : 1); c.brake = 0; }
     else { c.throttle = 0; c.brake = clamp01((-err - 0.4) * 0.28 + need * 0.055); }
     c.handbrake = 0;
     if (this.limit <= 0 && V < 1) { c.brake = 0; c.throttle = 0; c.handbrake = 1; return; }
