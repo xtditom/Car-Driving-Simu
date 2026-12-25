@@ -74,6 +74,8 @@ export class Session implements Mode {
       const q = field[k++]!, { spec, power } = specOf(q), a = new CarActor(d.physics, d.d.stage.scene, { id: q.id, style: q.setup.style, detail: d.d.stage.quality.carDetail, player: false, spec, power }), v = a.vehicle, sk = { ...SKILL[o.difficulty] };
       // Nobody drives exactly the same.
       const own = 1 + (((i * 7) % 5) - 2) * 0.006; sk.corner *= own; sk.brake *= own;
+      // A car that is too good for this field is driven with more care.
+      sk.power *= 1 - Math.min(0.2, q.over * 0.0032); sk.corner *= 1 - Math.min(0.08, q.over * 0.0012);
       const dr = new Driver(v, r, speedPlan(r, spec, q.figures, power, sk, wet), sk);
       this.slot(v, i); dr.relocate(); dr.lap = e.loop ? -1 : 0;
       d.others.push(a); this.entries.push({ actor: a, name: q.name, driver: dr, done: null, progress: 0 });

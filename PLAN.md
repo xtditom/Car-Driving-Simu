@@ -121,3 +121,5 @@ Highest count seen so far on Medium: 371 draw calls, in the city at night in rai
 - Ctrl, Alt and the system key cannot be bound, because the browser uses them (Ctrl+W closes the tab).
 - Switching "unlock everything" off again takes out parts that were never bought.
 - Left out on purpose: working mirrors (they would need the scene drawn twice) and a different plate for each car of the same model.
+- Rivals lift only close to their planned speed and use only the grip a bend leaves over. An earlier rule made whole grids crawl off the line.
+- Easy is tuned so that a scripted driver of normal skill in the starter car finishes first to third, on Normal in the middle of the field. Rivals whose cars are better than the field asks for are held back a little.

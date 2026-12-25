@@ -10,7 +10,7 @@ export const figuresOf = (r: Row): Figures => ({ top: r[1], zeroTo100: r[2], pul
 
 const NAMES = ['Ida Marsh', 'Tomas Reve', 'Kofi Lund', 'Greta Voss', 'Sunil Barrow', 'Mina Okafor', 'Pascal Dray', 'Ruth Ember', 'Yuki Tarrant', 'Oren Pike', 'Lena Costa', 'Davit Holm', 'Nell Archer', 'Rafi Quill', 'Bea Lockhart', 'Emil Farrow', 'Zora Finch', 'Hugo Petrie'];
 
-export interface RivalCar { name: string; id: string; setup: CarSetup; level: number; figures: Figures; rating: number; }
+export interface RivalCar { name: string; id: string; setup: CarSetup; level: number; figures: Figures; rating: number; /** Rating points by which the car is better than it should be. The slowest cars have nothing below them. */ over: number; }
 
 /** How much better or worse the rivals' cars are than the player's. */
 const OFFSET: Record<Difficulty, number> = { easy: -28, normal: 0, hard: 14 };
@@ -29,7 +29,7 @@ export function pickField(e: EventDef, rating: number, difficulty: Difficulty, s
     if (R() < 0.55) { s.style.stripe = 1 + Math.floor(R() * 11); s.style.stripeColor = PAINTS[Math.floor(R() * PAINTS.length)]!; }
     s.style.decal = R() < 0.7 ? 3 : 1; s.style.number = 2 + Math.floor(R() * 97);
     if (best.level >= 2 && R() < 0.5) s.style.rim = Math.floor(R() * 11);
-    out.push({ name: names[i]!, id: best.c.id, setup: s, level: best.level, figures: figuresOf(best.row), rating: best.row[0] });
+    out.push({ name: names[i]!, id: best.c.id, setup: s, level: best.level, figures: figuresOf(best.row), rating: best.row[0], over: Math.max(0, best.row[0] - want) });
   }
   return out;
 }

@@ -10,7 +10,7 @@ const G = 9.81;
 /** How well a rival drives. */
 export interface Skill { /** Share of the grip used in corners. */ corner: number; /** Share of the braking used. */ brake: number; /** Engine power left. */ power: number; /** Wandering off the line, metres. */ wander: number; }
 export const SKILL: Record<'easy' | 'normal' | 'hard', Skill> = {
-  easy: { corner: 0.76, brake: 0.62, power: 0.86, wander: 0.55 },
+  easy: { corner: 0.72, brake: 0.58, power: 0.82, wander: 0.55 },
   normal: { corner: 0.88, brake: 0.76, power: 0.96, wander: 0.3 },
   hard: { corner: 0.965, brake: 0.88, power: 1, wander: 0.12 },
 };
