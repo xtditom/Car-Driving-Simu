@@ -99,3 +99,9 @@ Dynamic resolution holds the frame time. Physics budget is under 3 ms per frame 
 - Knock-over props (cones, signs, fences, lamps) use a small custom simulation. They are cosmetic and must never destabilize the car.
 - Traffic follows lanes kinematically and turns into a full dynamic vehicle when hit.
 - No service worker or PWA install: extra failure modes for little value.
+- Own tent filter for shadows. Three's noisy filter left a halftone on car paint.
+- Event routes are built from road ids and traffic is kept off closed race roads.
+- Restarting with new texture, tree or car detail settings needs a reload. The settings page says so and offers it. Everything else applies live.
+- Drift assist: in a held slide, easing the steering widens the line. Without it a slide only fits one radius per speed.
+- Drift goals lowered (Hairpin 2,000 / 4,500 / 8,000, Dock 4,000 / 9,000 / 16,000) after scripted runs.
+- Leaving the road by up to 3 m does not drop a drift chain.

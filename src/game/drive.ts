@@ -22,6 +22,7 @@ import { newPos, offsetPoint, roadAt, type Road } from '../world/network';
 import { PROP } from '../world/scenery/types';
 import { CarActor } from './actor';
 import { Breakables } from './breakables';
+import { signPosts } from './sites';
 import type { Film } from './film';
 import type { Action, Input } from './input';
 import { RoadIndex } from './roadindex';
@@ -87,7 +88,7 @@ export class Drive extends Emitter<Events> {
     this.physics = new PhysicsWorld(world.drive);
     for (const b of world.roads.boxes) this.physics.addBox(b);
     for (const b of world.scenery.boxes) this.physics.addBox(b);
-    this.statics = new Statics(this.physics, [...world.scenery.cylinders, ...solidPosts(world)], []);
+    this.statics = new Statics(this.physics, [...world.scenery.cylinders, ...solidPosts(world), ...signPosts(world.net)], []);
     this.breakables = new Breakables(d.scenery, world.drive, d.audio); stage.scene.add(this.breakables.group);
     this.fx = new Fx(stage.scene, stage.quality);
     this.traffic = new TrafficSystem(this, stage.quality.carDetail * 0.8);

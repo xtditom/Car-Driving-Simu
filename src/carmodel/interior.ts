@@ -19,14 +19,19 @@ export function buildInterior(c: Cabin, trim: Soup, floor: number, st: CarStyle,
   trim.mirror = true;
   const rows: V3[][] = [];
   for (let i = 0; i <= 8; i++) { const l = lerp(l0, l1, i / 8), x = c.xb(l) - 0.05, y = c.yb(l) - 0.002; rows.push([[x + 0.03, y, -l], [x - 0.02, y, -l], [x - 0.05, floor, -l], [0, floor, -l]]); }
-  trim.grid(rows, M.cloth, true);
+  // Lining of doors, sills and floor; it faces the seats.
+  trim.grid(rows, M.cloth, false);
   for (const [q, f] of [[rows[0]!, true], [rows.at(-1)!, false]] as const) { const top: V3 = [0, q[0]![1] + 0.02, q[0]![2]]; trim.grid([[q[1]!, q[2]!], [top, q[3]!]], M.cloth, f); }
   trim.mirror = false;
 
   // Dashboard: a top pad that rolls down to the knees, right across the car.
   const yd = c.yb(l0) + 0.005, w = c.xb(l0) - 0.07, ld = d.cowl - 0.2;
   const prof: [number, number][] = [[0.18, 0.012], [0.05, 0.034], [-0.05, 0.036], [-0.1, 0.022], [-0.125, -0.012], [-0.13, -0.07], [-0.09, -0.12], [-0.06, floor + 0.2 - yd]];
-  trim.grid(prof.map(([l, y]): V3[] => [-1, -0.6, 0, 0.6, 1].map((t) => [t * w, yd + y - (Math.abs(t) > 0.9 ? 0.006 : 0), -(ld + l)])), soft, false);
+  const across = [-1, -0.6, -0.3, 0, 0.3, 0.6, 1], reach = (l: number, t: number) => t * (Math.abs(t) > 0.9 ? Math.max(w, c.xb(l) - 0.024) : w);
+  const pad = prof.map(([l, y]): V3[] => across.map((t) => [reach(ld + l, t), yd + y - (Math.abs(t) > 0.9 ? 0.006 : 0), -(ld + l)]));
+  trim.grid(pad, soft, true);
+  // The shelf under the windscreen reaches the glass, whatever its bow.
+  trim.grid([across.map((t): V3 => { const q = c.top(d.cowl - 0.012, Math.abs(t)); return [Math.sign(t) * q[0], q[1] - 0.012, q[2]]; }), pad[0]!], soft, true);
   const zd = -(ld - 0.13);
   if (fine) {
     // Seat-coloured band with a thin bright line, air vents, centre screen and switches.

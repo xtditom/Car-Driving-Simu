@@ -15,7 +15,10 @@ Once GitHub Pages is switched on: <https://xtditom.github.io/Car-Driving-Simu/>
 | Camera, look back | `C`, `B` | X, left stick click |
 | Reset car | `R` | Y |
 | Headlights, horn | `L`, `H` | D-pad up, right stick click |
+| Map and events, photo mode | `M`, `P` | View, D-pad down |
+| Start an event at its sign | `F` or `Enter` | D-pad right |
 | Pause | `Esc` | Start |
+| Performance overlay | `F3` | |
 
 ## Run it yourself
 

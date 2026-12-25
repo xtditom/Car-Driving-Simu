@@ -309,7 +309,7 @@ export function buildShell(paint: Soup, trim: Soup, sh: Shell, detail: number, c
     for (let i = 0; i < ls.length; i++) { const l = ls[i]!; if (Math.abs(l - a.c) <= a.r * 1.0001 && rows[i]![0]![1] > sh.bottom(l) - 1e-4) pts.push(rows[i]![0]!); }
     if (pts.length < 4) continue;
     const dirs = pts.map((p): V3 => norm([0, p[1] - a.y, p[2] + a.c]));
-    const lip = pts.map((p, i) => add3(add3(p, [0.012, 0, 0]), dirs[i]!, 0.004)), wide = pts.map((p, i): V3 => add3([sh.W(-p[2], Math.min(p[1] + dirs[i]![1] * 0.045, sh.topC(-p[2]) - 0.01)) + 0.004, p[1], p[2]], dirs[i]!, 0.045));
+    const lip = pts.map((p, i) => add3(add3(p, [0.012, 0, 0]), dirs[i]!, 0.004)), wide = pts.map((p, i): V3 => add3([sh.W(-p[2], clamp(p[1] + dirs[i]![1] * 0.045, sh.bottom(-p[2]) + 0.001, sh.topC(-p[2]) - 0.01)) + 0.004, p[1], p[2]], dirs[i]!, 0.045));
     const inner = pts.map((p): V3 => [p[0] - 0.05, p[1], p[2]]), deep = pts.map((p): V3 => [Math.min(p[0] - 0.05, sh.hw * 0.42), p[1] + 0.02, p[2]]);
     for (const side of [true, false]) { (darkLip ? trim : paint).grid([wide, lip], darkLip ? M.black : PAINT, side); trim.grid([lip, inner], M.under, side); }
     trim.grid([inner, deep], M.under, true);

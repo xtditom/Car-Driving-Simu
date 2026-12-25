@@ -19,16 +19,31 @@ Read `BRIEF.md` first, then `PLAN.md`, then this file.
 - `game/breakables.ts`: signs, lamps, fences, cones and so on give way, cost speed and tumble. `physics/statics.ts` keeps trunk colliders only near cars.
 - Tests: nothing solid or breakable stands on a carriageway.
 
+**Milestone 3, cars and garage**
+- Garage with showroom floor reflections, paint, body kits, wheels, decals, plates, upgrades and tuning. Every option changes the model or the spec. Ratings come from simulated figures.
+- Shells follow an analytic surface: exact normals, arc-length spaced panels, tent-filtered shadows.
+- Cockpits are lined on all sides, with live dials, screen map and mirror.
+
+**Milestone 4, the game**
+- 18 events: 4 circuits, 5 sprints, 4 time trials with ghost, 2 drift events, 3 speed traps. Medals, credits, rewards, results.
+- Rivals (`game/rivals`, racing line, braking, overtaking, recovery, three levels), civilian traffic with lanes and lights, versioned saves with safe fallbacks.
+- Tests: autopilot finishes every route with a front-, rear- and all-wheel-drive car; full grids finish every race; awards, ghosts, navigator, saves.
+
+**Milestone 5, app and polish**
+- Title, menu, county map with event markers and guidance, pause, settings (picture, sound, driving, controls, county, saved game), results over a replay with camera cuts, photo mode with PNG export.
+- Rebindable keys, gamepad, touch (arrows, slider or tilt), portrait prompt.
+- Dynamic resolution, F3 overlay, menu and race music.
+
 ## Next
 
-3. Garage, visual and performance upgrades, tuning.
-4. Races, AI, traffic, drift, time trial with ghost, speed traps, progression, saves.
-5. Menus, settings, touch, map, photo mode, replay, music, performance overlay.
-6. Full QA, independent review, fixes.
+6. Full QA, independent review, fixes. See "Known issues".
 
 ## Known issues
 
-- The cockpit is plain.
+- Frame rate on real hardware is unmeasured: this environment only has a software renderer.
+- Handling, sound and music have been judged by numbers and scripts, never by hand or ear.
+- Drift medals: a crude scripted driver reaches bronze on Dock Slide and nothing on Hairpin Drift, where it keeps running wide. Slides on the hairpins hold, but no full run at medal level has been driven.
+- Distant shop fronts look flat at night. Event sign poles are not solid.
 
 ## Notes for the next session
 

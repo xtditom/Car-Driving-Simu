@@ -56,8 +56,8 @@ export class Showroom {
     room.receiveShadow = true;
     this.scene.add(room, lamps);
     // Lettering over the bench.
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.6, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
-    plate.position.set(0, 3.1, D - 0.02); plate.rotation.y = Math.PI; this.scene.add(plate);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.6, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
+    plate.position.set(-2.3, 2.3, D - 0.02); plate.rotation.y = Math.PI; this.scene.add(plate);
     // A stack of spare wheels in one corner.
     const spare = wheelSets.take(wheelKey('tern', 0.6, 9, 0, false), () => buildWheels('tern', 0.6, 9, 0, false)), spareMat = roomMaterial();
     for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(spare.front, spareMat); m.rotation.z = Math.PI / 2; m.position.set(-W + 0.85, 0.12 + i * 0.235, -D + 0.9); this.scene.add(m); }

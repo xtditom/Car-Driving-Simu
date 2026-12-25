@@ -1,4 +1,5 @@
 import { EVENTS, type EventDef } from '../data/events';
+import type { CylinderCollider } from '../physics/world';
 import { newPos, offsetPoint, roadAt, wrapS, type Network } from '../world/network';
 
 /** A place in the county where one or more events start. */
@@ -18,3 +19,8 @@ export function eventSites(net: Network): Site[] {
 }
 /** Point beside the road at a site, `off` metres outside the pavement. side 1 is right of travel. */
 export function verge(net: Network, q: Site, side: 1 | -1, off: number) { const p = roadAt(net.roads[q.road]!, q.s, newPos()); return offsetPoint(p, side * q.dir * (p.hw + off)); }
+
+/** Solid posts of the event signs. */
+export function signPosts(net: Network): CylinderCollider[] {
+  return eventSites(net).flatMap((s) => ([-1, 1] as const).map((k) => { const [x, y, z] = verge(net, s, k, 1.5); return { x, y: y + 2, z, r: 0.09, hy: 2.4 }; }));
+}
