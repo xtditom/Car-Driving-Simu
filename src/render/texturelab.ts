@@ -39,11 +39,10 @@ const GROUND: string[] = [
   // 2 sand with wind ripples
   `float w = fbm( uv, 3.0, 4, 0.5 ), g = fbm( uv, 64.0, 2, 0.6 ); float rip = sin( ( uv.y * 14.0 + uv.x * 3.0 + w * 2.2 ) * 6.2831853 ) * 0.5 + 0.5;
    h = rip * 0.45 + w * 0.4 + g * 0.18; c = mix( vec3( 0.42, 0.285, 0.155 ), vec3( 0.62, 0.45, 0.27 ), w * 0.55 + rip * 0.18 + g * 0.28 ); r = 0.92;`,
-  // 3 layered rock
-  `vec2 q = uv + ( vec2( fbm( uv, 4.0, 4, 0.5 ), fbm( uv + 0.4, 4.0, 4, 0.5 ) ) - 0.5 ) * 0.16; vec3 w = worley( q * vec2( 5.0, 9.0 ), 45.0, 1.0 );
-   w = worley( q * 7.0, 7.0, 1.0 ); vec3 w2 = worley( q * 17.0, 17.0, 1.0 ); float n = fbm( uv, 8.0, 6, 0.6 ); float crack = smoothstep( 0.0, 0.11, w.y - w.x ), cr2 = smoothstep( 0.0, 0.14, w2.y - w2.x );
-   h = w.z * 0.35 + crack * 0.3 + cr2 * 0.12 + n * 0.35; c = mix( vec3( 0.13, 0.115, 0.1 ), vec3( 0.36, 0.33, 0.29 ), n * 0.75 + w.z * 0.25 ); c *= 0.45 + 0.4 * crack + 0.15 * cr2;
-   c = mix( c, vec3( 0.2, 0.19, 0.09 ), smoothstep( 0.62, 0.8, fbm( uv + 0.7, 5.0, 4, 0.6 ) ) * 0.4 ); r = 0.86;`,
+  // 3 broken rock: folded noise stretched along the bedding, with a few open joints
+  `vec2 q = uv + ( vec2( fbm( uv, 5.0, 4, 0.55 ), fbm( uv + 0.37, 5.0, 4, 0.55 ) ) - 0.5 ) * 0.18; float n = fbm( uv, 8.0, 6, 0.6 );
+   float r1 = clamp( abs( fbm( q * vec2( 1.0, 2.0 ), 4.0, 5, 0.55 ) - 0.5 ) * 5.5, 0.0, 1.0 ), r2 = clamp( abs( fbm( q * vec2( 1.0, 3.0 ) + 0.5, 9.0, 4, 0.6 ) - 0.5 ) * 5.0, 0.0, 1.0 ); float bed = fbm( q * vec2( 1.0, 6.0 ), 3.0, 4, 0.5 ), joint = smoothstep( 0.0, 0.16, r1 );
+   h = 0.12 + r1 * 0.34 + r2 * 0.2 + n * 0.3 + bed * 0.14; c = mix( vec3( 0.12, 0.108, 0.095 ), vec3( 0.36, 0.33, 0.29 ), clamp( n * 0.6 + bed * 0.55 + r1 * 0.2 - 0.12, 0.0, 1.0 ) ); c *= 0.62 + 0.26 * joint + 0.16 * r2; r = 0.93 - 0.08 * n;`,
   // 4 gravel and packed dirt
   `vec3 w = worley( uv * 34.0, 34.0, 0.95 ), w2 = worley( uv * 15.0 + 0.2, 15.0, 1.0 ); float n = fbm( uv, 5.0, 5, 0.55 ); float st = smoothstep( 0.5, 0.2, w.x ), s2 = smoothstep( 0.36, 0.14, w2.x ) * step( 0.55, w2.z );
    h = n * 0.35 + st * 0.35 * w.z + s2 * 0.6; c = mix( vec3( 0.2, 0.145, 0.095 ), vec3( 0.35, 0.275, 0.2 ), n ); c = mix( c, vec3( 0.36, 0.33, 0.29 ) * ( 0.5 + 0.8 * w.z ), st * 0.6 ); c = mix( c, vec3( 0.42, 0.39, 0.35 ) * ( 0.5 + 0.7 * w2.z ), s2 ); r = 0.93;`,

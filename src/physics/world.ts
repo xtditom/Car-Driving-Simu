@@ -6,7 +6,7 @@ import { Vehicle } from './vehicle';
 export const DT = 1 / 120;
 
 /** Collision groups: membership in the high 16 bits, filter in the low 16. */
-export const GROUP = { world: 1, car: 2, ghost: 4 } as const;
+export const GROUP = { world: 1, car: 2, ghost: 4, /** Trunks and posts: cars hit them, the camera looks past. */ thin: 8 } as const;
 const groups = (member: number, filter: number) => (member << 16) | filter;
 
 let ready: Promise<void> | null = null;
@@ -29,7 +29,7 @@ export class PhysicsWorld {
   }
 
   addVehicle(spec: PhysicsSpec, powerScale = 1): Vehicle {
-    const v = new Vehicle(spec, this.ground, this.world, RAPIER, powerScale, groups(GROUP.car, GROUP.world | GROUP.car));
+    const v = new Vehicle(spec, this.ground, this.world, RAPIER, powerScale, groups(GROUP.car, GROUP.world | GROUP.car | GROUP.thin));
     this.vehicles.add(v);
     return v;
   }
@@ -38,25 +38,27 @@ export class PhysicsWorld {
     if (this.vehicles.delete(v)) v.dispose();
   }
 
-  addBox(b: BoxCollider) {
+  addBox(b: BoxCollider, group: number = GROUP.world): RAPIER.Collider {
     const cy = Math.cos(b.yaw / 2), sy = Math.sin(b.yaw / 2);
     const cp = Math.cos((b.pitch ?? 0) / 2), sp = Math.sin((b.pitch ?? 0) / 2);
     // Yaw about y, then pitch about the local x axis.
     const q = { x: cy * sp, y: sy * cp, z: -sy * sp, w: cy * cp };
-    this.world.createCollider(
+    return this.world.createCollider(
       RAPIER.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setRotation(q)
-        .setFriction(b.friction ?? 0.15).setRestitution(0.1).setCollisionGroups(groups(GROUP.world, 0xffff)),
+        .setFriction(b.friction ?? 0.15).setRestitution(0.1).setCollisionGroups(groups(group, 0xffff)),
       this.fixed,
     );
   }
 
-  addCylinder(c: CylinderCollider) {
-    this.world.createCollider(
+  addCylinder(c: CylinderCollider): RAPIER.Collider {
+    return this.world.createCollider(
       RAPIER.ColliderDesc.cylinder(c.hy, c.r).setTranslation(c.x, c.y, c.z)
-        .setFriction(0.25).setRestitution(0.1).setCollisionGroups(groups(GROUP.world, 0xffff)),
+        .setFriction(0.25).setRestitution(0.1).setCollisionGroups(groups(GROUP.thin, 0xffff)),
       this.fixed,
     );
   }
+
+  removeCollider(c: RAPIER.Collider) { this.world.removeCollider(c, false); }
 
   /** Box that game code moves along a path, used for traffic. */
   addKinematicBox(hx: number, hy: number, hz: number) {

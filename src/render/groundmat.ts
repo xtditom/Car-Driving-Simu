@@ -38,6 +38,9 @@ function common(m: THREE.MeshStandardMaterial, tex: TexArray, key: string, body:
 
 const std = (p: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, ...p });
 
+/** Same machinery for materials defined in other files. */
+export const surfaceMaterial = (p: THREE.MeshStandardMaterialParameters, tex: TexArray, key: string, body: string, decl = '', vert = '', vertDecl = '', extra: Record<string, THREE.IUniform> = {}) => common(std(p), tex, key, body, decl, vert, vertDecl, extra);
+
 export interface GroundTextures { ground: TexArray; walls: TexArray; cover: THREE.DataTexture; height: THREE.DataTexture; }
 
 export function terrainMaterial(t: GroundTextures) {

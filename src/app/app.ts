@@ -5,6 +5,8 @@ import { Drive } from '../game/drive';
 import { Input, keyName } from '../game/input';
 import { RoadIndex } from '../game/roadindex';
 import { initPhysics } from '../physics/world';
+import { SceneryView } from '../render/sceneryview';
+import { signAtlas } from '../render/signatlas';
 import { Stage } from '../render/stage';
 import { TextureLab } from '../render/texturelab';
 import { WorldView } from '../render/worldview';
@@ -21,6 +23,7 @@ export class App {
   stage!: Stage;
   world!: WorldData;
   view!: WorldView;
+  scenery!: SceneryView;
   drive!: Drive;
   hud!: Hud;
   input!: Input;
@@ -59,7 +62,10 @@ export class App {
     }
     this.view = new WorldView(this.world, { ground, walls }, quality);
     this.stage.scene.add(this.view.group);
-    load.set(0.78, 'Printing the map'); await breathe();
+    load.set(0.74, 'Planting trees'); await breathe();
+    this.scenery = new SceneryView(this.world, this.view.textures, await signAtlas(quality.anisotropy, quality.texture < 512 ? 0.5 : 1), this.stage.renderer, quality);
+    this.stage.scene.add(this.scenery.group);
+    load.set(0.8, 'Printing the map'); await breathe();
     this.hud = new Hud(new MiniMap(drawCounty(this.world, 1600)));
     this.ui.prepend(this.hud.root);
     this.input = new Input(this.canvas);
@@ -68,6 +74,7 @@ export class App {
     this.newDrive();
     this.stage.sky.time = 17.1; this.stage.sky.weather = 'clear'; this.stage.sky.snap();
     this.view.update(this.drive.player.pos.x, this.drive.player.pos.z, 1e9);
+    this.scenery.update(this.stage.camera, 0, true);
     load.set(0.94, 'Warming the tyres'); await breathe();
     this.stage.renderer.compile(this.stage.scene, this.stage.camera);
     this.title();
@@ -82,7 +89,7 @@ export class App {
     const def = CARS[this.carIndex]!, params = new URLSearchParams(location.search), id = this.drive ? def.id : params.get('car') ?? def.id;
     const car = carById(id);
     this.carIndex = CARS.indexOf(car);
-    this.drive = new Drive({ stage: this.stage, world: this.world, audio: this.audio, input: this.input, hud: this.hud, roads: new RoadIndex(this.world.net) }, { id: car.id, look: { paint: car.paints[0]!, finish: 'metallic', rim: '#b9bec2' } });
+    this.drive = new Drive({ stage: this.stage, world: this.world, audio: this.audio, input: this.input, hud: this.hud, roads: new RoadIndex(this.world.net), scenery: this.scenery }, { id: car.id, look: { paint: car.paints[0]!, finish: 'metallic', rim: '#b9bec2' } });
     const road = this.world.net.roads.find((r) => r.def.id === 'shoreline')!;
     this.drive.placeOnRoad(road, 1300);
     this.drive.on('action', (a) => { if (a === 'pause' && this.state === 'drive') this.pause(!this.drive.paused); });

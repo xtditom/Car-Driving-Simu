@@ -129,7 +129,14 @@ float gOpen = skyOpen( gWorld );
     float above = wPos.y - lamp.a * 255.0;
     vec3 wn = v2w * geometryNormal;
     float hemi = 0.5 + 0.5 * wn.y;
-    reflectedLight.directDiffuse += lamp.rgb * lamp.rgb * uLampOn * hemi * smoothstep( 15.0, 5.0, above ) * diffuseColor.rgb;
+    vec3 lit = lamp.rgb * lamp.rgb * uLampOn * smoothstep( 15.0, 5.0, above );
+    reflectedLight.directDiffuse += lit * 1.7 * hemi * diffuseColor.rgb;
+    // Lamps mirrored in paint, glass and wet asphalt.
+    vec3 rv = reflect( - normalize( v2w * geometryViewDir ), wn ); float gls = 1.0 - material.roughness, fres = 0.05 + 0.95 * pow( 1.0 - clamp( dot( geometryNormal, geometryViewDir ), 0.0, 1.0 ), 5.0 );
+    #ifdef USE_CLEARCOAT
+    gls = max( gls, material.clearcoat );
+    #endif
+    reflectedLight.directSpecular += lit * 2.4 * fres * gls * gls * smoothstep( - 0.05, 0.7, rv.y );
   }
   if ( gOpen < 0.99 ) {
     // Tunnel lamps: warm light from above.

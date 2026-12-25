@@ -1,7 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { SIGNS } from '../src/data/signs';
+import { RoadIndex } from '../src/game/roadindex';
 import { makeHit } from '../src/physics/surfaces';
 import { buildWorldNow, type WorldData } from '../src/world';
 import { newPos, offsetPoint, roadAt } from '../src/world/network';
+import { PROP } from '../src/world/scenery';
 
 let w: WorldData;
 beforeAll(() => { w = buildWorldNow(); });
@@ -68,5 +71,27 @@ describe('world', () => {
       }
     }
     expect(worst, where).toBeLessThan(0.2);
+  });
+
+  it('has nothing solid or breakable standing on a carriageway', () => {
+    const idx = new RoadIndex(w.net), bad: string[] = [], o = newPos();
+    const check = (what: string, x: number, z: number, y: number, r: number) => {
+      const n = idx.nearest(x, z, 60); if (!n) return;
+      roadAt(n.road, n.s, o); if (Math.abs(o.y - y) > 7) return;
+      const gap = Math.hypot(x - o.x, z - o.z) - o.hw - r; if (gap < 0) bad.push(`${what} ${(-gap).toFixed(1)} m into ${n.road.def.id} at ${n.s.toFixed(0)} (${x.toFixed(0)}, ${z.toFixed(0)})`);
+    };
+    for (const c of w.scenery.cylinders) check('cylinder', c.x, c.z, c.y - c.hy, c.r);
+    for (const b of w.scenery.boxes) {
+      // Outline of the footprint, unless it hangs above the traffic.
+      const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+      for (let i = -4; i <= 4; i++) for (const [a, d] of [[i / 4, -1], [i / 4, 1], [-1, i / 4], [1, i / 4]] as const) check('box', b.x + a * b.hx * c + d * b.hz * s, b.z - a * b.hx * s + d * b.hz * c, b.y - b.hy, 0);
+    }
+    for (const p of w.scenery.props) if (p.kind !== 'rotor') check(p.kind, p.x, p.z, p.y, 0.05);
+    expect(bad.slice(0, 20)).toEqual([]);
+  });
+
+  it('gives every prop, sign and tree a known model', () => {
+    for (const p of w.scenery.props) expect(PROP[p.kind], p.kind).toBeDefined();
+    for (const p of w.scenery.panels) expect(SIGNS[p.cell], p.cell).toBeDefined();
   });
 });

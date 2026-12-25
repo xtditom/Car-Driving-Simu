@@ -5,8 +5,10 @@ import { Emitter } from '../core/events';
 import { clamp, clamp01, damp, lerp, smoothstep, wrapAngle } from '../core/math';
 import type { PhysicsSpec } from '../physics/spec';
 import { makeHit } from '../physics/surfaces';
+import { Statics } from '../physics/statics';
 import { DT, PhysicsWorld } from '../physics/world';
 import { G } from '../render/globals';
+import type { SceneryView } from '../render/sceneryview';
 import type { Stage } from '../render/stage';
 import { clockText } from '../render/sky';
 import type { Hud } from '../ui/hud';
@@ -14,12 +16,15 @@ import type { Blip } from '../ui/mapdraw';
 import { ChaseCamera } from '../view/camera';
 import { Fx } from '../view/fx';
 import type { WorldData } from '../world';
+import { coastX } from '../world/natural';
 import { newPos, offsetPoint, roadAt, type Road } from '../world/network';
+import { PROP } from '../world/scenery/types';
 import { CarActor } from './actor';
+import { Breakables } from './breakables';
 import type { Action, Input } from './input';
 import { RoadIndex } from './roadindex';
 
-export interface DriveDeps { stage: Stage; world: WorldData; audio: Audio; input: Input; hud: Hud; roads: RoadIndex; }
+export interface DriveDeps { stage: Stage; world: WorldData; audio: Audio; input: Input; hud: Hud; roads: RoadIndex; scenery: SceneryView; }
 export interface PlayerSetup { id: string; look: Look; spec?: PhysicsSpec; power?: number; }
 
 interface Events { action: Action; reset: { auto: boolean }; hit: { strength: number }; }
@@ -46,6 +51,8 @@ export class Drive extends Emitter<Events> {
   readonly fx: Fx;
   player: CarActor;
   readonly others: CarActor[] = [];
+  readonly statics: Statics;
+  readonly breakables: Breakables;
   mode: Mode = {};
   paused = false;
   /** Camera and player hands-off, for menus and replays. */
@@ -68,6 +75,9 @@ export class Drive extends Emitter<Events> {
     const { world, stage } = d;
     this.physics = new PhysicsWorld(world.drive);
     for (const b of world.roads.boxes) this.physics.addBox(b);
+    for (const b of world.scenery.boxes) this.physics.addBox(b);
+    this.statics = new Statics(this.physics, [...world.scenery.cylinders, ...solidPosts(world)], []);
+    this.breakables = new Breakables(d.scenery, world.drive, d.audio); stage.scene.add(this.breakables.group);
     this.fx = new Fx(stage.scene, stage.quality);
     this.player = new CarActor(this.physics, stage.scene, { id: setup.id, look: setup.look, detail: 1, player: true, spec: setup.spec, power: setup.power });
     this.cam = new ChaseCamera(stage.camera, (x, z, y) => { world.drive.query(x, z, y, hit); return hit.y; }, (o, v, m) => this.physics.castRay(o.x, o.y, o.z, v.x, v.y, v.z, m));
@@ -80,7 +90,7 @@ export class Drive extends Emitter<Events> {
   }
   place(x: number, z: number, y: number, heading: number, speed = 0) {
     this.player.vehicle.place(x, z, heading, y + 1.5, speed);
-    this.player.sync(1, 0);
+    this.player.sync(1, 0); this.statics.step(0, true);
     this.cam.cut();
     this.stuck = 0;
   }
@@ -120,11 +130,19 @@ export class Drive extends Emitter<Events> {
     v.drive.auto = this.auto;
     this.acc += dt * this.timeScale;
     let n = 0;
-    while (this.acc >= DT && n < 10) { this.mode.step?.(DT); this.physics.step(); this.acc -= DT; n++; this.watch(DT); }
+    while (this.acc >= DT && n < 10) { this.step(); this.acc -= DT; n++; }
     // A long hitch slows the game instead of making it explode.
     if (this.acc >= DT) this.acc = 0;
     this.steps = n;
     this.alpha = this.acc / DT;
+  }
+
+  /** One physics step with everything that belongs to it. */
+  step() {
+    this.mode.step?.(DT); this.statics.step(DT); this.physics.step();
+    const ear = this.d.stage.camera.position;
+    this.breakables.collide(this.player.vehicle, ear); for (const c of this.others) this.breakables.collide(c.vehicle, ear);
+    this.breakables.step(DT); this.watch(DT);
   }
 
   private watch(dt: number) {
@@ -165,6 +183,8 @@ export class Drive extends Emitter<Events> {
     this.fx.rain.update(stage.camera.position, vel, G.uRain.value * this.open(stage.camera.position));
     stage.pipeline.lensRain = G.uRain.value * this.open(stage.camera.position) * (this.external ? 0 : 1);
     this.physics.ground.wetness = G.uWet.value;
+    this.breakables.frame(stage.camera.position);
+    this.d.scenery.update(stage.camera, this.physics.time);
     if (!this.paused) this.sounds(dt, cars);
     this.readouts(dt, s.heading, hud);
     const pipe = stage.pipeline, inside = this.cam.mode === 'cockpit' || this.cam.mode === 'hood';
@@ -214,11 +234,9 @@ export class Drive extends Emitter<Events> {
         if (r > 0.05 && back > 0.05) { t.set(g.lampR[0] * s, g.lampR[1], g.lampR[2]); c.visual.body.localToWorld(t); glows.put(t.x, t.y, t.z, 0.95, 1, 0.09, 0.04, back ** 1.5 * r * 1.7 * night); }
       }
     }
-    this.lampGlows?.(glows);
+    this.d.scenery.glows(glows, cam.position, this.physics.time);
     shade.end(); glows.end();
   }
-  /** Set by the world view to add street lamps and signals. */
-  lampGlows: ((g: Fx['glows']) => void) | null = null;
 
   private sounds(dt: number, cars: CarActor[]) {
     const a = this.d.audio;
@@ -228,8 +246,12 @@ export class Drive extends Emitter<Events> {
     const near = cars.slice(1).map((c) => ({ c, d: c.pos.distanceTo(cam.position) })).sort((x, y) => x.d - y.d);
     this.player.sound(a, dt, this.cam.mode === 'cockpit' && !this.external, 1);
     near.forEach(({ c, d }, i) => { if (i < 5 && d < 260) c.sound(a, dt, false, 0.8, ear); else if (c.voice) { c.voice.dispose(); c.voice = null; } });
-    a.setEcho(1 - this.open(cam.position));
+    const open = this.open(cam.position), x = cam.position.x, z = cam.position.z, town = this.tone(x, z, -680, 240, 330) + 0.5 * this.tone(x, z, -990, 940, 300);
+    a.setEcho(1 - open);
+    a.setAmbience({ sea: open * smoothstep(420, 30, x - coastX(z)), wind: open * (0.25 + 0.75 * smoothstep(60, 200, cam.position.y) + 0.4 * smoothstep(560, 900, x)), birds: open * (1 - town) * smoothstep(760, 480, x), city: open * town, rain: G.uRain.value * open, night: G.uNight.value });
   }
+  /** 1 at a place, fading to 0 at twice the radius. */
+  private tone(x: number, z: number, cx: number, cz: number, r: number) { return smoothstep(r * 1.8, r * 0.8, Math.hypot(x - cx, z - cz)); }
 
   private readouts(dt: number, heading: number, hud: Hud) {
     const v = this.player.vehicle, d = v.drive;
@@ -245,12 +267,15 @@ export class Drive extends Emitter<Events> {
 
   dispose() {
     this.mode.dispose?.();
-    this.fx.dispose();
+    this.fx.dispose(); this.breakables.dispose(); this.breakables.group.removeFromParent();
     this.player.dispose();
     this.others.forEach((c) => c.dispose());
     this.physics.dispose();
   }
 }
+
+/** Poles and shelters that do not give way. */
+function solidPosts(w: WorldData) { return w.scenery.props.filter((p) => PROP[p.kind]?.solid).map((p) => ({ x: p.x, y: p.y + 2, z: p.z, r: p.kind === 'shelter' ? 0.9 : 0.2, hy: 2.4 })); }
 
 export function districtOf(x: number, z: number): string {
   if (x > -1000 && x < -360 && z > -30 && z < 520) return 'Port Merrow';

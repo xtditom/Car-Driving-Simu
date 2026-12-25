@@ -1,6 +1,7 @@
 import { DriveMesh } from './drivemesh';
 import { buildNetwork, type Network } from './network';
 import { buildRoadGeometry, type RoadGeometry } from './roadmesh';
+import { buildScenery, type Scenery } from './scenery';
 import { buildQuay } from './structures';
 import { Terrain } from './terrain';
 
@@ -10,6 +11,7 @@ export interface WorldData {
   terrain: Terrain;
   drive: DriveMesh;
   roads: RoadGeometry;
+  scenery: Scenery;
 }
 
 /** Yields progress 0..1 so that a loading screen can breathe between steps. */
@@ -21,10 +23,12 @@ export function* buildWorld(): Generator<number, WorldData> {
   const drive = new DriveMesh(terrain);
   const roads = buildRoadGeometry(net, terrain, drive);
   buildQuay(roads, drive);
-  yield 0.9;
+  yield 0.8;
   drive.finish();
+  yield 0.86;
+  const scenery = buildScenery(net, terrain, drive, roads);
   yield 1;
-  return { net, terrain, drive, roads };
+  return { net, terrain, drive, roads, scenery };
 }
 
 export function buildWorldNow(): WorldData {

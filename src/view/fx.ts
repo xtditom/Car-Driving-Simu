@@ -45,7 +45,7 @@ export class GroundShade {
 export class Glows {
   readonly mesh: THREE.Mesh;
   private pos: Float32Array; private col: Float32Array; private geo = new THREE.InstancedBufferGeometry(); private n = 0;
-  constructor(readonly max = 420) {
+  constructor(readonly max = 900) {
     this.pos = new Float32Array(max * 4); this.col = new Float32Array(max * 4);
     const q = new THREE.PlaneGeometry(1, 1);
     this.geo.index = q.index; this.geo.setAttribute('position', q.attributes.position!);
