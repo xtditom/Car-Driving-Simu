@@ -16,6 +16,8 @@ export class Stage {
   /** Player's own brightness setting. */
   brightness = 1;
   now = 0;
+  /** Tests step the game without drawing. */
+  skipDraw = false;
   private dir = new THREE.Vector3();
 
   constructor(readonly canvas: HTMLCanvasElement, public quality: Quality) {
@@ -55,6 +57,7 @@ export class Stage {
   /** Advances the sky and draws one frame. `focus` is where shadows are sharpest. */
   render(dt: number, focus: THREE.Vector3, force = false) {
     this.now += dt;
+    if (this.skipDraw) return;
     const s = this.sky, g = this.pipeline.grade;
     s.update(dt, this.now, force);
     s.mesh.position.copy(this.camera.position);

@@ -1,0 +1,146 @@
+import { Audio } from '../audio/audio';
+import { CARS, carById } from '../data/cars';
+import { QUALITY, type QualityName } from '../data/quality';
+import { Drive } from '../game/drive';
+import { Input, keyName } from '../game/input';
+import { RoadIndex } from '../game/roadindex';
+import { initPhysics } from '../physics/world';
+import { Stage } from '../render/stage';
+import { TextureLab } from '../render/texturelab';
+import { WorldView } from '../render/worldview';
+import { h } from '../ui/dom';
+import { Hud } from '../ui/hud';
+import { Loader, wordmark } from '../ui/loader';
+import { drawCounty, MiniMap } from '../ui/mapdraw';
+import { buildWorld, type WorldData } from '../world';
+import { guessQuality, webgl2 } from './device';
+
+const breathe = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
+export class App {
+  stage!: Stage;
+  world!: WorldData;
+  view!: WorldView;
+  drive!: Drive;
+  hud!: Hud;
+  input!: Input;
+  readonly audio = new Audio();
+  readonly ui = document.getElementById('ui')!;
+  readonly canvas = document.getElementById('view') as HTMLCanvasElement;
+  state: 'title' | 'drive' = 'title';
+  carIndex = 9;
+  /** Test hook: the loop only runs when told to. */
+  manual = false;
+  private last = 0;
+  private screen: HTMLElement | null = null;
+  private orbitT = 0.6;
+
+  async boot(params: URLSearchParams) {
+    const load = new Loader(this.ui);
+    const gl = webgl2();
+    if (!gl) { load.fail('This browser cannot show 3D graphics.', 'Merrow Run needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari, and check that hardware acceleration is on.'); return; }
+    const wanted = params.get('q');
+    const quality = QUALITY[(wanted && wanted in QUALITY ? wanted : guessQuality(gl)) as QualityName];
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    load.set(0.04, 'Starting the engine room'); await breathe();
+    await initPhysics();
+    this.stage = new Stage(this.canvas, quality);
+    load.set(0.12, 'Mixing asphalt'); await breathe();
+    const lab = new TextureLab(this.stage.renderer, quality.texture, quality.anisotropy);
+    const ground = lab.ground(); await breathe();
+    const walls = lab.walls();
+    load.set(0.25, 'Raising the hills'); await breathe();
+    const it = buildWorld();
+    let t = performance.now();
+    for (;;) {
+      const r = it.next();
+      if (r.done) { this.world = r.value; break; }
+      if (performance.now() - t > 40) { load.set(0.25 + r.value * 0.45, r.value > 0.6 ? 'Laying the roads' : undefined); await breathe(); t = performance.now(); }
+    }
+    this.view = new WorldView(this.world, { ground, walls }, quality);
+    this.stage.scene.add(this.view.group);
+    load.set(0.78, 'Printing the map'); await breathe();
+    this.hud = new Hud(new MiniMap(drawCounty(this.world, 1600)));
+    this.ui.prepend(this.hud.root);
+    this.input = new Input(this.canvas);
+    this.input.onGesture = () => this.audio.start();
+    load.set(0.86, 'Rolling the car out'); await breathe();
+    this.newDrive();
+    this.stage.sky.time = 17.1; this.stage.sky.weather = 'clear'; this.stage.sky.snap();
+    this.view.update(this.drive.player.pos.x, this.drive.player.pos.z, 1e9);
+    load.set(0.94, 'Warming the tyres'); await breathe();
+    this.stage.renderer.compile(this.stage.scene, this.stage.camera);
+    this.title();
+    this.tick(1 / 60); this.tick(1 / 60);
+    load.set(1); load.done();
+    this.listen();
+    if (!params.has('manual')) { this.last = performance.now(); requestAnimationFrame(this.loop); }
+  }
+
+  private newDrive() {
+    this.drive?.dispose();
+    const def = CARS[this.carIndex]!, params = new URLSearchParams(location.search), id = this.drive ? def.id : params.get('car') ?? def.id;
+    const car = carById(id);
+    this.carIndex = CARS.indexOf(car);
+    this.drive = new Drive({ stage: this.stage, world: this.world, audio: this.audio, input: this.input, hud: this.hud, roads: new RoadIndex(this.world.net) }, { id: car.id, look: { paint: car.paints[0]!, finish: 'metallic', rim: '#b9bec2' } });
+    const road = this.world.net.roads.find((r) => r.def.id === 'shoreline')!;
+    this.drive.placeOnRoad(road, 1300);
+    this.drive.on('action', (a) => { if (a === 'pause' && this.state === 'drive') this.pause(!this.drive.paused); });
+  }
+
+  private listen() {
+    addEventListener('resize', () => this.stage.resize());
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'drive') this.pause(true); });
+    this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.show(h('div.title', wordmark(), h('p', 'The graphics driver restarted.'), h('button.btn', { onclick: () => location.reload() }, 'Reload the game'))); });
+  }
+
+  private show(el: HTMLElement | null) { this.screen?.remove(); this.screen = el; if (el) { this.ui.append(el); (el.querySelector('.btn') as HTMLElement | null)?.focus(); } }
+
+  private controlsList() {
+    const b = this.input.bindings, row = (l: string, ...k: string[]) => h('li', ...k.map((x) => h('span.key', keyName(x))), l);
+    return h('ul.keys', row('Accelerate', b.throttle[0]!), row('Brake, reverse', b.brake[0]!), row('Steer', b.left[0]!, b.right[0]!), row('Handbrake', b.handbrake[0]!), row('Camera', b.camera[0]!), row('Reset car', b.reset[0]!), row('Lights', b.lights[0]!), row('Pause', b.pause[0]!));
+  }
+
+  title() {
+    this.state = 'title';
+    this.drive.external = true; this.hud.show(false); this.input.driving = false;
+    const name = h('strong'), type = h('span'), fill = () => { const c = CARS[this.carIndex]!; name.textContent = `${c.make} ${c.model}`; type.textContent = c.type; };
+    const step = (d: number) => { this.carIndex = (this.carIndex + d + CARS.length) % CARS.length; this.newDrive(); this.drive.external = true; fill(); this.audio.ui('move'); };
+    fill();
+    this.show(h('div.title', wordmark(), h('div.pick', h('button.btn.quiet', { onclick: () => step(-1), 'aria-label': 'Previous car' }, '←'), h('div', name, type), h('button.btn.quiet', { onclick: () => step(1), 'aria-label': 'Next car' }, '→')), h('button.btn.go', { onclick: () => this.play() }, 'Drive'), this.controlsList()));
+    (this.screen!.querySelector('.go') as HTMLElement).focus();
+  }
+
+  play() {
+    this.audio.start(); this.audio.ui('ok');
+    this.state = 'drive'; this.show(null); this.input.clear();
+    (document.activeElement as HTMLElement | null)?.blur();
+    this.drive.external = false; this.drive.cam.cut(); this.hud.show(true); this.input.driving = true;
+  }
+
+  pause(on: boolean) {
+    if (on === this.drive.paused) return;
+    this.drive.paused = on; this.input.driving = !on; this.audio.setPaused(on);
+    this.show(on ? h('div.title', h('h1', 'Paused'), h('button.btn', { onclick: () => this.pause(false) }, 'Resume'), h('button.btn.quiet', { onclick: () => { this.pause(false); this.drive.reset(); } }, 'Reset car'), h('button.btn.quiet', { onclick: () => { this.pause(false); this.title(); } }, 'Back to title'), this.controlsList()) : null);
+  }
+
+  private loop = (now: number) => {
+    requestAnimationFrame(this.loop);
+    if (document.hidden) { this.last = now; return; }
+    const dt = Math.min(0.1, (now - this.last) / 1000);
+    this.last = now;
+    this.tick(dt);
+  };
+
+  tick(dt: number) {
+    if (this.state === 'title') {
+      // Slow walk around the parked car.
+      this.orbitT += dt * 0.12;
+      const c = this.stage.camera, p = this.drive.player.pos, a = this.drive.player.vehicle.heading + this.orbitT + 2.3, r = 6.6;
+      c.fov = 42; c.position.set(p.x + Math.sin(a) * r, p.y + 0.65 + 0.25 * Math.sin(this.orbitT * 0.7), p.z + Math.cos(a) * r); c.lookAt(p.x, p.y + 0.12, p.z);
+      c.updateProjectionMatrix();
+    }
+    this.drive.frame(dt);
+    this.view.update(this.stage.camera.position.x, this.stage.camera.position.z, 2);
+  }
+}

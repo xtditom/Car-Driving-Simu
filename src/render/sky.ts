@@ -113,6 +113,8 @@ export class Sky {
   cover = 0.12;
   rain = 0;
   fogginess = 0;
+  /** Water on the ground. Fills in about half a minute of rain and dries over two. */
+  wet = 0;
   exposure = 1;
   readonly sunColor = new THREE.Color();
   sunIntensity = 1;
@@ -154,6 +156,8 @@ export class Sky {
     this.cover = lerp(this.cover, target[0]!, k);
     this.rain = lerp(this.rain, target[1]!, k);
     this.fogginess = lerp(this.fogginess, target[2]!, k);
+    this.wet = clamp01(this.wet + (this.rain > 0.25 ? this.rain * dt * 0.035 : -dt * 0.008));
+    G.uWet.value = this.wet;
 
     // Sunrise in the east at 6, noon in the south, sunset over the sea at 18:30.
     const a = ((this.time - 6.1) / 12.4) * Math.PI;

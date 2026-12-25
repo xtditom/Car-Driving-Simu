@@ -132,11 +132,11 @@ export function roadMaterial(t: GroundTextures) {
     gN = normalize( gN + vec3( n.x, 0.0, n.y ) * mix( 0.34, 0.08, smoothstep( 8.0, 90.0, dist ) ) );
     if ( uWet > 0.0 ) {
       float dips = big * 0.6 + mid * 0.45 + track * 0.12 + smoothstep( hw - 1.6, hw, abs( x ) ) * 0.08; float pud = smoothstep( 0.62, 0.52, dips + ( 1.0 - uWet ) * 0.5 );
-      pud = smoothstep( 0.5, 0.63, 1.0 - dips + uWet * 0.12 ) * smoothstep( 0.35, 0.9, uWet );
-      c *= mix( 1.0, 0.52, uWet ); r = mix( r, 0.34, uWet * 0.85 ); r = mix( r, 0.045, pud );
+      pud = smoothstep( 0.4, 0.58, 1.0 - dips + uWet * 0.12 ) * smoothstep( 0.35, 0.9, uWet );
+      c *= mix( 1.0, 0.58, uWet ); r = mix( r, 0.17, uWet * 0.9 ); r = mix( r, 0.04, pud );
       vec3 flatN = normalize( vWN );
       if ( uRain > 0.05 && dist < 45.0 ) { vec2 g = vW.xz * 3.5, id = floor( g ); float t = fract( uTime * 1.3 + fract( sin( dot( id, vec2( 12.9, 78.2 ) ) ) * 4375.5 ) ); vec2 f = fract( g ) - 0.5; float ring = sin( ( length( f ) - t * 0.5 ) * 40.0 ) * smoothstep( 0.1, 0.0, abs( length( f ) - t * 0.5 ) ) * ( 1.0 - t ); flatN += vec3( f.x, 0.0, f.y ) * ring * 0.35 * uRain; }
-      gN = normalize( mix( gN, flatN, max( pud, uWet * 0.55 ) ) );
+      gN = normalize( mix( gN, flatN, max( pud, uWet * 0.72 ) ) );
     }
     diffuseColor.rgb = c; gR = clamp( r, 0.04, 1.0 ); gO = a.o;
   `, 'varying vec2 vUvR; varying vec4 vAux;', 'vUvR = uv; vAux = aux;', 'attribute vec4 aux; varying vec2 vUvR; varying vec4 vAux;');
