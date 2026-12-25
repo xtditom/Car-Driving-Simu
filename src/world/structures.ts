@@ -151,7 +151,7 @@ export function buildTunnel(r: Road, [s0, s1]: [number, number], g: RoadGeometry
     const c = lift(0, top + 0.5, 0.3);
     m.box(c[0], c[1], c[2], X + 0.6, 0.55, 0.9, Math.atan2(-o.tx, -o.tz), undefined, true);
     for (const side of [-1, 1]) boxAlong(g, lift(side * (W + 4.6), 0, 0.4), lift(side * (W + 4.6), 0, -2), 4, 5, 3);
-    g.portals.push({ x: o.x, y: o.y, z: o.z, tx: -o.tx * dir, tz: -o.tz * dir, half: W + 0.4, length: 60, height: crown + 0.6 });
+    g.portals.push({ x: o.x, y: o.y, z: o.z, tx: -o.tx * dir, tz: -o.tz * dir, half: W + 0.4, length: 26, height: crown + 0.6 });
   }
 }
 
