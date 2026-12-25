@@ -10,7 +10,14 @@ export const PALETTE = [
 
 /** One material for every building, crane, ship and tower. Style and seed come with the vertices. */
 export function buildingMaterial(walls: TexArray) {
-  const pal = `const vec3 PAL[ 16 ] = vec3[ 16 ]( ${PALETTE.map((c) => `vec3( ${c.map((v) => v.toFixed(3)).join(', ')} )`).join(', ')} );`;
+  const pal = `const vec3 PAL[ 16 ] = vec3[ 16 ]( ${PALETTE.map((c) => `vec3( ${c.map((v) => v.toFixed(3)).join(', ')} )`).join(', ')} );
+    // Stocked shelves: q in metres across and up.
+    vec3 goods( vec2 q, float k ) {
+      float z = 0.6 + 1.1 * fract( k * 5.3 ); vec2 g = vec2( q.x * 4.2, q.y * 2.4 ) * z; float row = floor( g.y ); g.x += row * 0.37 + k * 13.0;
+      float h = fract( sin( dot( vec2( floor( g.x ), row ), vec2( 12.9898, 78.233 ) ) + k * 40.0 ) * 43758.5 ), f = fract( g.y );
+      vec3 c = 0.4 + 0.3 * cos( 6.2832 * ( floor( h * 5.0 ) * 0.13 + k * 3.0 + vec3( 0.0, 0.3, 0.58 ) ) ); c = mix( vec3( dot( c, vec3( 0.33 ) ) ) * vec3( 1.05, 1.0, 0.9 ), c, 0.45 );
+      return f < 0.09 ? vec3( 0.36, 0.3, 0.24 ) : f < 0.45 + 0.42 * fract( h * 7.3 ) && abs( fract( g.x ) - 0.5 ) < 0.44 ? c : vec3( 0.09, 0.075, 0.065 );
+    }`;
   return surfaceMaterial({ side: THREE.FrontSide }, walls, 'building', /* glsl */ `
     float st = floor( vAux.x + 0.5 ), seed = vAux.y; bool flatTop = abs( gN.y ) > 0.7;
     vec3 T = flatTop ? vec3( 1.0, 0.0, 0.0 ) : normalize( cross( vec3( 0.0, 1.0, 0.0 ), gN ) ), Bt = cross( gN, T );
@@ -40,18 +47,22 @@ export function buildingMaterial(walls: TexArray) {
       else if ( st == 3.0 ) { float sp = ( 1.0 - lo.y ); c = mix( c, vec3( 0.03, 0.045, 0.055 ) + 0.02 * h2, sp * lo.x * hi.x ); gR = mix( gR, 0.22, sp ); }
       if ( st == 8.0 ) { float mu = abs( fract( f.x * 3.0 ) - 0.5 ); float bar = smoothstep( 0.485 - fw.x * 2.0, 0.49, mu ) * ( 1.0 - far ), tr = smoothstep( 0.012 + e.y, 0.004, abs( f.y - 0.56 ) ) * ( 1.0 - far ); gl *= 1.0 - max( bar, tr ); c = mix( c, vec3( 0.03 ), max( bar, tr ) * lo.x * hi.x * lo.y * hi.y ); }
       // Room behind the pane.
-      vec3 V = normalize( vW - cameraPosition ); float wide = max( vAux.w, 1.0 ), tall = st == 8.0 ? 4.6 : st < 2.5 ? 3.2 : 3.8, span = st == 3.0 ? 3.0 : 1.0; vec2 rc = vec2( floor( iv.x / span ), cell.y );
+      vec3 V = normalize( vW - cameraPosition ); float wide = max( vAux.w, 1.0 ), tall = st == 8.0 ? 4.6 : st < 2.5 ? 3.2 : 3.8, span = st == 3.0 ? 3.0 : st == 8.0 ? 4.0 : 1.0; vec2 rc = vec2( floor( iv.x / span ), cell.y );
       float r1 = fract( sin( dot( rc + floor( seed * 97.0 ), vec2( 39.3, 11.7 ) ) ) * 24634.63 ), r2 = fract( r1 * 57.3 ), r3 = fract( r1 * 171.9 ); vec3 room = vec3( wide * span, tall, st == 8.0 ? 7.0 : 4.8 );
-      vec3 d = vec3( dot( V, T ), V.y, max( - dot( V, gN ), 0.03 ) ), p0 = vec3( fract( iv.x / span ) * room.x, f.y * tall, 0.0 ); vec3 tt = vec3( ( d.x > 0.0 ? room.x - p0.x : - p0.x ) / ( abs( d.x ) < 1e-3 ? 1e-3 : d.x ), ( d.y > 0.0 ? tall - p0.y : - p0.y ) / ( abs( d.y ) < 1e-3 ? 1e-3 : d.y ), room.z / d.z );
+      vec3 d = vec3( dot( V, T ), V.y, max( - dot( V, gN ), 0.03 ) ); d.xy = mix( d.xy, vec2( d.x < 0.0 ? - 1e-3 : 1e-3, d.y < 0.0 ? - 1e-3 : 1e-3 ), step( abs( d.xy ), vec2( 1e-3 ) ) ); vec3 p0 = vec3( fract( iv.x / span ) * room.x, f.y * tall, 0.0 ); vec3 tt = vec3( ( d.x > 0.0 ? room.x - p0.x : - p0.x ) / d.x, ( d.y > 0.0 ? tall - p0.y : - p0.y ) / d.y, room.z / d.z );
       float tm = min( tt.x, min( tt.y, tt.z ) ); vec3 hp = p0 + d * tm; vec3 wallC = mix( vec3( 0.55, 0.48, 0.38 ), vec3( 0.4, 0.45, 0.48 ), r2 ); vec3 rcol = wallC;
       if ( tm == tt.y ) rcol = d.y > 0.0 ? vec3( 0.8 ) + 1.6 * step( abs( hp.x / room.x - 0.5 ), 0.16 ) * step( abs( hp.z / room.z - 0.45 ), 0.2 ) : vec3( 0.16, 0.12, 0.09 );
-      else if ( tm == tt.z ) { float sh = step( hp.y, tall * ( 0.28 + 0.22 * fract( floor( hp.x * 1.3 ) * 0.37 + r3 ) ) ); rcol = mix( wallC, vec3( 0.13, 0.1, 0.09 ) + 0.25 * vec3( r3, r2, fract( r3 * 7.0 ) ) * step( 0.5, fract( hp.x * 1.3 ) ), sh * 0.8 ); if ( st == 8.0 ) rcol = mix( rcol, vec3( fract( floor( hp.x * 2.3 ) * 0.41 + r1 ), 0.4, fract( floor( hp.y * 2.6 ) * 0.63 + r2 ) ), 0.75 * step( 0.25, fract( hp.y * 1.3 ) ) * step( hp.y, 3.0 ) ); }
-      rcol *= mix( 1.0, 0.45, hp.z / room.z ) * ( st == 8.0 ? 0.35 + 0.65 * smoothstep( 0.0, 3.4, hp.y ) : 1.0 ); if ( st == 8.0 ) { vec3 s1 = p0 + d * ( 1.6 + r2 ) / d.z; float man = step( 0.55, fract( sin( floor( s1.x * 0.9 + r1 * 9.0 ) * 12.7 + r3 ) * 437.0 ) ) * step( abs( fract( s1.x * 0.9 + r1 * 9.0 ) - 0.5 ), 0.24 ) * step( s1.y, 1.0 + 0.7 * r3 ); rcol = mix( rcol, vec3( 0.12, 0.1, 0.09 ) + 0.3 * vec3( r2, r3, r1 ), man * step( 1.6 + r2, tm * d.z ) ); }
+      else if ( tm == tt.z ) { float sh = step( hp.y, tall * ( 0.28 + 0.22 * fract( floor( hp.x * 1.3 ) * 0.37 + r3 ) ) ); rcol = mix( wallC, vec3( 0.13, 0.1, 0.09 ) + 0.25 * vec3( r3, r2, fract( r3 * 7.0 ) ) * step( 0.5, fract( hp.x * 1.3 ) ), sh * 0.8 ); if ( st == 8.0 && hp.y > 0.2 && hp.y < 2.5 && r2 > 0.45 ) rcol = goods( hp.xy, r1 ); }
+      else if ( st == 8.0 && hp.y > 0.2 && hp.y < 2.5 && r3 > 0.45 ) rcol = goods( hp.zy, r2 );
+      rcol *= mix( 1.0, 0.45, hp.z / room.z ) * ( st == 8.0 ? 0.35 + 0.65 * smoothstep( 0.0, 3.4, hp.y ) : 1.0 ); if ( st == 8.0 ) { vec3 s1 = p0 + d * ( 1.6 + r2 ) / d.z; float hs = fract( sin( floor( s1.x * 0.7 + r1 * 9.0 ) * 12.7 + r3 ) * 437.0 ), px = ( fract( s1.x * 0.7 + r1 * 9.0 ) - 0.5 ) / 0.7 + ( hs - 0.5 ) * 0.5, py = s1.y / ( 0.92 + 0.12 * fract( hs * 9.0 ) );
+        // Someone inside: head, shoulders, legs.
+        float man = max( step( length( vec2( px, py - 1.6 ) ), 0.115 ), max( step( abs( px ), 0.21 - 0.05 * smoothstep( 1.3, 0.9, py ) ) * step( 0.85, py ) * step( py, 1.44 ), step( abs( abs( px ) - 0.075 ), 0.06 ) * step( py, 0.86 ) ) ) * step( 0.5, hs );
+        rcol = mix( rcol, py > 1.46 ? vec3( 0.09, 0.06, 0.045 ) : 0.02 + 0.05 * vec3( fract( hs * 31.0 ), fract( hs * 57.0 ), fract( hs * 83.0 ) ), man * step( 1.6 + r2, tm * d.z ) ); }
       
       float on = st == 8.0 ? step( r1, 0.25 + 0.62 * uNight ) : st > 2.5 ? step( r1, 0.05 + 0.44 * uNight ) * step( 0.18, fract( rc.y * 0.371 + seed ) ) : step( r1, 0.42 * smoothstep( 0.2, 0.9, uNight ) );
       vec3 bulb = mix( vec3( 1.0, 0.68, 0.36 ), st > 2.5 && st < 5.0 ? vec3( 0.86, 0.95, 1.0 ) : vec3( 1.0, 0.8, 0.55 ), r3 );
       float blind = st == 8.0 ? 0.0 : step( 1.0 - h2 * ( st == 3.0 ? 0.5 : 0.9 ), f.y ) * step( h3, 0.5 ); vec3 inside = mix( rcol, vec3( 0.5, 0.46, 0.38 ), blind );
-      inside = mix( inside, wallC * 0.6, far );
+      inside = mix( inside, st == 8.0 ? vec3( 0.34, 0.28, 0.2 ) : wallC * 0.6, far );
       float power = on * ( st == 8.0 ? 0.5 : 0.6 ) * mix( 0.2, 1.0, uNight ); gE = inside * bulb * power * gl;
       vec3 pane = inside * 0.07 * ( 1.0 - uNight ); c = mix( c, pane, gl ); gR = mix( gR, 0.07, gl ); bump *= 1.0 - gl; gO = mix( gO, 1.0, gl );
       gN = normalize( gN + ( T * ( h1 - 0.5 ) + Bt * ( h2 - 0.5 ) ) * 0.016 * gl * ( 1.0 - far ) );

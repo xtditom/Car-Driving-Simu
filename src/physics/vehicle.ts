@@ -434,6 +434,13 @@ export class Vehicle {
       }
     }
 
+    // Hillsides are ramps to a car at 400 km/h. Steep ground, which no road has, eats that speed,
+    // and nothing climbs through the air faster than is fun to wait for.
+    let slope = 0; for (const n of nrm) slope += (1 - n[1]!) / nrm.length;
+    const bank = smoothstep(0.08, 0.24, slope) * smoothstep(22, 45, speed) * 7;
+    if (bank > 0) { Fx -= m * v.x * bank; Fy -= m * v.y * bank; Fz -= m * v.z * bank; }
+    if (v.y > 9 && (grounded === 0 || slope > 0.08)) Fy -= m * (v.y - 9) * 2.6;
+
     this.chassisContacts(p, v, w, { rx, ry, rz, ux, uy, uz, bx, by, bz }, add);
 
     body.applyImpulse({ x: Fx * dt, y: Fy * dt, z: Fz * dt }, true);

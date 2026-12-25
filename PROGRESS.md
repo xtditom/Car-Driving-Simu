@@ -42,8 +42,8 @@ Read `BRIEF.md` first, then `PLAN.md`, then this file.
 
 - Frame rate on real hardware is unmeasured: this environment only has a software renderer.
 - Handling, sound and music have been judged by numbers and scripts, never by hand or ear.
-- Drift medals: a crude scripted driver reaches bronze on Dock Slide and nothing on Hairpin Drift, where it keeps running wide. Slides on the hairpins hold, but no full run at medal level has been driven.
-- Distant shop fronts look flat at night. Event sign poles are not solid.
+- Drift medals are set from a scripted driver. It links the hairpins without dropping the chain and reaches silver to gold in the drift cars.
+- A car that leaves the road above 400 km/h and hits a steep hillside still flies some 25 m high before it is reset or lands.
 
 ## Notes for the next session
 

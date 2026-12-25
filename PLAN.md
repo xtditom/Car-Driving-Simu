@@ -103,5 +103,9 @@ Dynamic resolution holds the frame time. Physics budget is under 3 ms per frame 
 - Event routes are built from road ids and traffic is kept off closed race roads.
 - Restarting with new texture, tree or car detail settings needs a reload. The settings page says so and offers it. Everything else applies live.
 - Drift assist: in a held slide, easing the steering widens the line. Without it a slide only fits one radius per speed.
-- Drift goals lowered (Hairpin 2,000 / 4,500 / 8,000, Dock 4,000 / 9,000 / 16,000) after scripted runs.
+- Drift goals lowered (Hairpin 2,000 / 4,500 / 8,000, Dock 4,000 / 8,000 / 14,000) after scripted runs.
 - Leaving the road by up to 3 m does not drop a drift chain.
+- Traffic further than 42 m away uses a coarse copy of each car (about a quarter of the triangles on High).
+- Lit pixels are clamped before the half-float target. Infinite sun highlights turned into black dots after bloom.
+- Steep ground, which no road has, takes speed off a car that hits it fast, and climbing through the air is damped above 9 m/s. Before, a hillside at 420 km/h threw cars 150 m up.
+- An error inside a frame is logged and skipped. After 30 in a row the game stops and offers a reload.

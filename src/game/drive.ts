@@ -181,12 +181,14 @@ export class Drive extends Emitter<Events> {
 
   /** One displayed frame. */
   frame(dt: number) {
-    const { stage, input, hud, audio } = this.d, p = this.player, cars = [p, ...this.others];
+    const { stage, input, hud, audio } = this.d, p = this.player;
     this.frameNo++;
     input.poll();
     this.actions();
     if (!this.paused) { if (this.replay) this.replay.play(dt * this.timeScale); else this.simulate(dt); }
     const live = this.paused ? 0 : dt * this.timeScale;
+    // Only now: a physics step may have taken cars away.
+    let cars = [p, ...this.others];
     for (const c of cars) c.sync(this.alpha, live);
     const s = p.subject();
     if (this.replay) this.cinema.update(live, s, this.ahead);
@@ -195,7 +197,7 @@ export class Drive extends Emitter<Events> {
       this.cam.update(live, s, this.paused ? { x: 0, y: 0 } : input.drag, input.look);
     }
     input.drag.x = input.drag.y = input.drag.wheel = 0;
-    if (!this.paused && !this.replay) this.mode.frame?.(live);
+    if (!this.paused && !this.replay) { this.mode.frame?.(live); cars = [p, ...this.others]; }
 
     const night = G.uNight.value;
     if (this.lampsAuto && !this.replay) p.lightsOn = night > 0.25 || stage.sky.weather === 'fog' || stage.sky.weather === 'rain' || this.inTunnel(p.pos);

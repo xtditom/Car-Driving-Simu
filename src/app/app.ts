@@ -136,7 +136,7 @@ export class App {
       e.preventDefault(); if (moveFocus(this.screen.el, dir)) this.audio.ui('move');
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'drive' && !this.screen) this.pause(); });
-    this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.state = 'menu'; this.drive.paused = true; this.input.driving = false; this.put({ el: h('div.title', wordmark(), h('p', 'The graphics driver restarted.'), h('button.btn', { onclick: () => location.reload() }, 'Reload the game')), back() {} }); });
+    this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.halt('The graphics driver restarted.'); });
     this.dress();
   }
 
@@ -248,12 +248,28 @@ export class App {
 
   // Loop -----------------------------------------------------------------
 
+  /** Something is beyond repair. Progress is already saved, so a reload is a fair offer. */
+  private halt(why: string) {
+    this.state = 'menu'; this.drive.paused = true; this.halted = true; this.input.driving = false; this.audio.setPaused(true);
+    this.put({ el: h('div.title', wordmark(), h('p', why), h('button.btn', { onclick: () => location.reload() }, 'Reload the game')), back() {} });
+  }
+  private halted = false;
+  /** Frames in a row that ended in an error. */
+  private fails = 0;
+
   private loop = (now: number) => {
     requestAnimationFrame(this.loop);
     if (document.hidden) { this.last = now; return; }
     const real = (now - this.last) / 1000, dt = Math.min(0.1, real);
     this.last = now;
-    const t = performance.now(); this.tick(dt); this.governor.frame(real, (performance.now() - t) / 1000, this.hud);
+    if (this.halted) return;
+    const t = performance.now();
+    try { this.tick(dt); this.fails = 0; } catch (e) {
+      if (this.fails++ < 3) console.error(e);
+      if (this.fails > 30) this.halt('The game ran into an error it cannot get past.');
+      return;
+    }
+    this.governor.frame(real, (performance.now() - t) / 1000, this.hud);
   };
 
   /** Gamepad presses while a menu has the focus. */
