@@ -169,6 +169,8 @@ export function installShaderPatches() {
   done = true;
   THREE.ShaderChunk.shadowmap_pars_fragment += TENT;
   patch('lights_fragment_begin', DIR_BLOCK, SUN_BLOCK);
+  // The sun in polished paint is brighter than a half float can hold. Infinity would come out of the tone curve as a black dot.
+  patch('opaque_fragment', 'vec4( outgoingLight,', 'vec4( clamp( outgoingLight, 0.0, 400.0 ),');
   // Sky light is dimmed where there is no sky.
   // Less blue in the shade than a clear sky would really give; reads closer to how the eye adapts.
   THREE.ShaderChunk.lights_fragment_end = `

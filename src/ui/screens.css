@@ -26,7 +26,7 @@
 .hud .prompt.in { transform: translate(-50%, 0); visibility: visible; }
 .hud .prompt strong { display: block; font-size: calc(var(--u) * 1.75); line-height: 1.2; } .hud .prompt small { display: block; font-size: calc(var(--u) * 1.25); opacity: .88; }
 .hud.off .prompt { pointer-events: none; }
-.hud .hint-plate { left: 0; right: 0; margin: 0 auto; width: max-content; bottom: calc(var(--u) * 10.5 + var(--safe-b)); display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * .6) calc(var(--u) * 1.8); padding: calc(var(--u) * .9) calc(var(--u) * 1.6); background: rgba(21, 25, 28, .82); border-radius: var(--r); opacity: 0; transition: opacity .35s; max-width: 74vw; }
+.hud .hint-plate { left: calc(var(--u) * 22 + var(--safe-l)); right: calc(var(--u) * 29 + var(--safe-r)); margin: 0 auto; width: max-content; bottom: calc(var(--u) * 1.8 + var(--safe-b)); display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * .6) calc(var(--u) * 1.8); padding: calc(var(--u) * .9) calc(var(--u) * 1.6); background: rgba(21, 25, 28, .82); border-radius: var(--r); opacity: 0; transition: opacity .35s; max-width: 74vw; }
 .hud .hint-plate.in { opacity: 1; } .hint-plate > span { display: flex; align-items: center; gap: calc(var(--u) * .5); white-space: nowrap; } .hint-plate .key + :not(.key) { margin-left: 0; }
 .perf { white-space: pre; }
 
@@ -91,7 +91,7 @@
 .touching .hud .gauge { right: 50%; transform: translateX(50%); bottom: calc(var(--u) * .6 + var(--safe-b)); width: calc(var(--u) * 21); height: calc(var(--u) * 11.6); } .touching .hud .speed { font-size: calc(var(--u) * 6.8); }
 .touching .hud .minimap { bottom: auto; top: calc(var(--u) * 1.8 + var(--safe-t)); width: calc(var(--u) * 15); height: calc(var(--u) * 11.4); }
 .touching .hud .board { top: calc(var(--u) * 15 + var(--safe-t)); } .touching .hud .race { left: calc(var(--u) * 19 + var(--safe-l)); }
-.touching .hud .prompt { bottom: calc(var(--u) * 13 + var(--safe-b)); max-width: calc(var(--u) * 40); } .touching .hud .hint-plate { bottom: calc(var(--u) * 22 + var(--safe-b)); }
+.touching .hud .prompt { bottom: calc(var(--u) * 13 + var(--safe-b)); max-width: calc(var(--u) * 40); } @media (max-width: 1000px) { .hud .hint-plate { left: 0; right: 0; bottom: calc(var(--u) * 18.5 + var(--safe-b)); } } .touching .hud .hint-plate { bottom: calc(var(--u) * 22 + var(--safe-b)); }
 .touching .hud .prompt .key { display: none; }
 .turn { inset: 0; display: none; place-items: center; background: var(--asphalt); z-index: 50; pointer-events: auto; } .turn div { display: grid; gap: calc(var(--u) * 3); justify-items: center; }
 @media (orientation: portrait) and (pointer: coarse) { .turn { display: grid; } }

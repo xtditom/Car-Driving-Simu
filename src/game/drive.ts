@@ -238,9 +238,9 @@ export class Drive extends Emitter<Events> {
   private headlights(p: CarActor) {
     const c = G.uHeadColor.value;
     if (!p.lightsOn) { c.setRGB(0, 0, 0); return; }
-    const y = p.visual.geo.lampF[1], z = p.visual.geo.nose;
+    const y = p.visual.geo.lampF[1], z = -p.visual.geo.nose;
     const f = new THREE.Vector3(0, -0.012, -1).applyQuaternion(p.quat).normalize();
-    G.uHeadPos.value.set(0, y, z + 0.1); p.visual.body.localToWorld(G.uHeadPos.value);
+    G.uHeadPos.value.set(0, y, z - 0.06); p.visual.body.localToWorld(G.uHeadPos.value);
     G.uHeadDir.value.copy(f);
     c.setRGB(1, 0.93, 0.82).multiplyScalar(32 * (1 + G.uWet.value * 0.9));
   }

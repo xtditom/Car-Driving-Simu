@@ -75,7 +75,7 @@ export class CarMaterials {
       // Film goes on the windows; lamp lenses stay as they are and the windscreen gets half.
       inject(s, 'fragmentShader', '#include <map_fragment>', 'float film = vPart.y > 0.3 ? uTint * ( vObj.z < - 0.1 && abs( dFdx( vObj.x ) ) + abs( dFdy( vObj.x ) ) > 0.0 && abs( normalize( cross( dFdx( vObj ), dFdy( vObj ) ) ).x ) < 0.5 ? 0.45 : 1.0 ) : 0.0; diffuseColor.rgb = vTint * ( 1.0 - 0.6 * film );', 'replace');
       // Reflections keep full strength however clear the pane is.
-      inject(s, 'fragmentShader', '#include <opaque_fragment>', `{ float a = mix( vPart.y, 0.985, film ); float fr = pow( 1.0 - clamp( abs( dot( normal, normalize( vViewPosition ) ) ), 0.0, 1.0 ), 4.0 ); a = mix( a, 1.0, fr * 0.8 ); gl_FragColor = vec4( totalDiffuse * a + totalSpecular * 1.25, a ); }`, 'replace');
+      inject(s, 'fragmentShader', '#include <opaque_fragment>', `{ float a = mix( vPart.y, 0.985, film ); float fr = pow( 1.0 - clamp( abs( dot( normal, normalize( vViewPosition ) ) ), 0.0, 1.0 ), 4.0 ); a = mix( a, 1.0, fr * 0.8 ); gl_FragColor = vec4( min( totalDiffuse * a + totalSpecular * 1.25, vec3( 400.0 ) ), a ); }`, 'replace');
       inject(s, 'fragmentShader', '#include <premultiplied_alpha_fragment>', '', 'replace');
     });
   }

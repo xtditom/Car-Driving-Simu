@@ -3,6 +3,7 @@ import { lerp } from '../core/math';
 import { carById, type CarDef } from '../data/cars';
 import { isOffroad, type Styling } from '../data/setup';
 import { Cabin } from './cabin';
+import { PLATE } from './lettering';
 import { buildInterior, buildNeedle } from './interior';
 import { Kit, PAINT } from './kit';
 import { FACTORY, fitParts, type BodyKit } from './parts';
@@ -94,7 +95,7 @@ export function buildBody(id: string, detail: number, kitted: BodyKit): BodyGeom
   if (bed) buildBed(paint, trim, sh, bed);
   const floor = Math.max(0.16, sh.bottom(0) + 0.05);
   const inr = buildInterior(cab, detail >= 0.45 ? trim : new Soup(), floor, st, detail);
-  const kit = new Kit(sh, cab, paint, trim, glass, detail, kitted);
+  const kit = new Kit(sh, cab, paint, trim, glass, detail, kitted); kit.reg = PLATE[id] ?? '';
   kit.factory = true;
   st.detail(kit);
   kit.factory = false;

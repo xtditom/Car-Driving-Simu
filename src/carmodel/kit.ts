@@ -1,8 +1,11 @@
 import { clamp, lerp } from '../core/math';
 import { LENS, type Cabin } from './cabin';
+import { letters } from './lettering';
 import { FACTORY, type BodyKit } from './parts';
 import { PAINT, patch, ribbon, seam, type Shell, type View } from './shell';
 import { add3, LIGHT, M, norm, Soup, type Mat, type V3 } from './soup';
+
+const PLATE_GREEN: Mat = { c: [0.02, 0.09, 0.085], metal: 0, rough: 0.6 }, PLATE_BLACK: Mat = { c: [0.03, 0.03, 0.03], metal: 0, rough: 0.6 };
 
 type P2 = [number, number];
 export { PAINT };
@@ -11,6 +14,8 @@ export { PAINT };
 export class Kit {
   /** True while the factory details are drawn: parts the owner replaced are then left off. */
   factory = false;
+  /** Text on the number plates. */
+  reg = '';
   constructor(readonly sh: Shell, readonly cab: Cabin, readonly paint: Soup, readonly trim: Soup, readonly glass: Soup, readonly detail: number, readonly fit: BodyKit = FACTORY) {}
   private gone(part: 'spoiler' | 'front' | 'rear' | 'skirts' | 'hood') { return this.factory && this.fit[part] !== 'stock'; }
   /** For styles that carry their own bonnet parts. */
@@ -39,12 +44,12 @@ export class Kit {
     if (lens) turn(this.glass, (q) => q.lathe([0, 0, 0], [[depth + 0.002, r], [depth + 0.014, r * 0.7], [depth + 0.02, 0]], LENS, n));
   }
 
-  /** Number plate with a neutral pattern. */
+  /** Number plate with the county's lettering. */
   plate(view: 'front' | 'rear', y: number, x = 0, w = 0.26) {
     const l = view === 'front' ? 1 : -1, p = this.sh.project(view, x + w * 0.6, y), z = p[2] - l * 0.004;
     this.trim.box([x, y, z], [w, 0.058, 0.008], M.black, 0.004);
     this.trim.box([x, y, z - l * 0.007], [w - 0.008, 0.05, 0.004], { c: [0.72, 0.72, 0.66], metal: 0, rough: 0.45 }, 0.002);
-    if (this.detail > 0.6) [-0.72, -0.5, -0.28, 0.02, 0.24, 0.46, 0.68].forEach((q, i) => this.trim.box([x + q * w, y, z - l * 0.0115], [w * 0.075, 0.03, 0.0008], { c: i < 3 ? [0.02, 0.09, 0.085] : [0.03, 0.03, 0.03], metal: 0, rough: 0.6 }));
+    if (this.detail > 0.5) letters(this.trim, this.reg, [x, y - 0.001, z - l * 0.0118], Math.min(0.066, w * 0.26), l > 0 ? -1 : 1, (i) => (i < 3 ? PLATE_GREEN : PLATE_BLACK));
   }
 
   exhaust(x: number, y: number, r: number, m: Mat = M.chrome, l?: number, oval = 1) {

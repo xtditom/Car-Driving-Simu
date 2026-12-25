@@ -7,7 +7,34 @@ import { M, Soup, type Mat, type V3 } from './soup';
 export const PAINT_TAG = 4;
 const PAINT: Mat = { c: [1, 1, 1], metal: 0.3, rough: 0.3, rim: PAINT_TAG }, WHITE: Mat = { c: [0.72, 0.72, 0.7], metal: 0, rough: 0.55 }, PANE: Mat = { c: [0.012, 0.015, 0.018], metal: 0, rough: 0.05 };
 
-export interface FleetModel { geo: THREE.BufferGeometry; lampF: V3; lampR: V3; triangles: number; }
+export interface FleetModel { geo: THREE.BufferGeometry; /** The same car for the distance. */ far: THREE.BufferGeometry; lampF: V3; lampR: V3; triangles: number; }
+
+/** Merges vertices that share a cell, material and facing. Thirteen centimetres are under three pixels at forty metres. */
+export function coarsen(g: THREE.BufferGeometry, cell: number): THREE.BufferGeometry {
+  const P = g.getAttribute('position'), N = g.getAttribute('normal'), T = g.getAttribute('tint'), A = g.getAttribute('aux'), H = g.getAttribute('hub'), I = g.getIndex()!;
+  const ids = new Map<string, number>(), to = new Int32Array(P.count), sum: number[][] = [], first: number[] = [];
+  for (let i = 0; i < P.count; i++) {
+    const nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i), ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), wheel = H.getW(i) > 0.5, c = wheel ? cell * 0.75 : cell;
+    const face = ax > ay && ax > az ? (nx > 0 ? 0 : 1) : ay > az ? (ny > 0 ? 2 : 3) : nz > 0 ? 4 : 5;
+    const k = [Math.round(P.getX(i) / c), Math.round(P.getY(i) / c), Math.round(P.getZ(i) / c), face, Math.round(T.getX(i) * 8), A.getZ(i), A.getW(i), H.getW(i)].join();
+    let id = ids.get(k); if (id === undefined) { ids.set(k, (id = sum.length)); sum.push([0, 0, 0, 0, 0, 0, 0]); first.push(i); }
+    const q = sum[id]!; q[0]! += P.getX(i); q[1]! += P.getY(i); q[2]! += P.getZ(i); q[3]! += nx; q[4]! += ny; q[5]! += nz; q[6]!++; to[i] = id;
+  }
+  const n = sum.length, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), tint = new Float32Array(n * 3), aux = new Float32Array(n * 4), hub = new Float32Array(n * 4), idx: number[] = [], seen = new Set<number>();
+  sum.forEach((q, i) => {
+    const f = first[i]!, l = Math.hypot(q[3]!, q[4]!, q[5]!) || 1;
+    for (let k = 0; k < 3; k++) { pos[i * 3 + k] = q[k]! / q[6]!; nor[i * 3 + k] = q[3 + k]! / l; tint[i * 3 + k] = T.array[f * 3 + k]!; }
+    for (let k = 0; k < 4; k++) { aux[i * 4 + k] = A.array[f * 4 + k]!; hub[i * 4 + k] = H.array[f * 4 + k]!; }
+  });
+  for (let i = 0; i < I.count; i += 3) {
+    const a = to[I.getX(i)]!, b = to[I.getX(i + 1)]!, c = to[I.getX(i + 2)]!; if (a === b || b === c || a === c) continue;
+    const m = Math.min(a, b, c), [x, y, z] = m === a ? [a, b, c] : m === b ? [b, c, a] : [c, a, b], key = (x * n + y) * n + z;
+    if (!seen.has(key)) { seen.add(key); idx.push(x, y, z); }
+  }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('tint', new THREE.BufferAttribute(tint, 3));
+  out.setAttribute('aux', new THREE.BufferAttribute(aux, 4)); out.setAttribute('hub', new THREE.BufferAttribute(hub, 4)); out.setIndex(idx); out.computeBoundingSphere();
+  return out;
+}
 
 interface Part { g: THREE.BufferGeometry; at?: V3; flip?: boolean; hub?: [number, number, number, number]; as?: 'paint' | 'glass'; }
 
@@ -38,7 +65,7 @@ function fromCar(id: string, detail: number): FleetModel {
   const def = carById(id), p = def.physics, b = buildBody(id, detail, kitOf()), w = buildWheels(id, detail, -1, 0, false), parts: Part[] = [{ g: b.paint, as: 'paint' }, { g: b.trim }, { g: b.glass, as: 'glass' }];
   for (const front of [true, false]) for (const s of [-1, 1]) { const x = b.wheelX[front ? 0 : 1] * s, y = front ? p.radiusF : p.radiusR, z = (front ? -1 : 1) * p.wheelbase / 2; parts.push({ g: front ? w.front : w.rear, at: [x, y, z], flip: s < 0, hub: [x, y, z, front ? 1 : 2] }); }
   const g = weld(parts); for (const q of [b.paint, b.trim, b.glass, w.front, w.rear, b.steering, b.needle, w.brakeF, w.brakeR]) q?.dispose();
-  return { geo: g, lampF: b.lampF, lampR: b.lampR, triangles: g.getIndex()!.count / 3 };
+  return { geo: g, far: coarsen(g, 0.13), lampF: b.lampF, lampR: b.lampR, triangles: g.getIndex()!.count / 3 };
 }
 
 /** Side outline extruded across, with rounded edges along the roof. Points run from the nose over the top to the tail as [z, y]. */
@@ -72,7 +99,7 @@ function van(): FleetModel {
   s.box([0, 0.77, -L - 0.01], [0.42, 0.09, 0.03], M.gap); for (const y of [0.72, 0.78, 0.84]) s.box([0, y, -L - 0.035], [0.42, 0.012, 0.012], M.silver);
   s.box([0, 0.47, -L - 0.03], [hw - 0.03, 0.15, 0.1], M.black, 0.04); s.box([0, 0.47, L + 0.03], [hw - 0.03, 0.13, 0.09], M.black, 0.04); s.box([0, 1.2, L + 0.004], [0.006, 0.78, 0.008], M.gap); s.box([0, 0.78, L + 0.02], [0.26, 0.06, 0.008], WHITE); s.box([0, 0.34, 0], [hw - 0.1, 0.08, L - 0.2], M.under);
   const parts: Part[] = [{ g: s.geometry(32) }]; lorryWheels(parts, 0.36, 0.84, [[-1.62, 1], [1.55, 2]]);
-  const geo = weld(parts); return { geo, lampF: [0.68, 0.78, -L - 0.06], lampR: [hw - 0.07, 1.15, L + 0.04], triangles: geo.getIndex()!.count / 3 };
+  const geo = weld(parts); return { geo, far: geo, lampF: [0.68, 0.78, -L - 0.06], lampR: [hw - 0.07, 1.15, L + 0.04], triangles: geo.getIndex()!.count / 3 };
 }
 
 function lorry(): FleetModel {
@@ -93,7 +120,7 @@ function lorry(): FleetModel {
   s.mirror = false;
   s.box([0, 0.98, L + 0.03], [0.26, 0.06, 0.008], WHITE); s.box([0, 2.62, -L + 1.2], [0.72, 0.14, 0.34], PAINT, 0.06);
   const parts: Part[] = [{ g: s.geometry(32) }]; lorryWheels(parts, 0.47, 0.98, [[-L + 0.98, 1], [2.4, 2]]);
-  const geo = weld(parts); return { geo, lampF: [0.86, 0.66, -L - 0.17], lampR: [0.95, 0.72, L + 0.02], triangles: geo.getIndex()!.count / 3 };
+  const geo = weld(parts); return { geo, far: geo, lampF: [0.86, 0.66, -L - 0.17], lampR: [0.95, 0.72, L + 0.02], triangles: geo.getIndex()!.count / 3 };
 }
 
 const cache = new Map<string, FleetModel>();

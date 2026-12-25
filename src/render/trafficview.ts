@@ -4,12 +4,14 @@ import { TRAFFIC_MODELS, type TrafficCar } from '../game/traffic';
 import { G, hook, inject } from './globals';
 
 const CAP = 64;
+/** Beyond this distance in metres the coarse model is drawn. */
+const NEAR = 42;
 interface Batch { mesh: THREE.InstancedMesh; model: FleetModel; state: THREE.InstancedBufferAttribute; more: THREE.InstancedBufferAttribute; }
 
-/** Draws all civilian cars, one call per model. Wheels turn in the vertex shader. */
+/** Draws all civilian cars, one call per model and distance. Wheels turn in the vertex shader. */
 export class TrafficView {
   readonly group = new THREE.Group();
-  private batches = new Map<string, Batch>();
+  private batches = new Map<string, [near: Batch, far: Batch]>();
   private mat: THREE.MeshStandardMaterial;
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private p = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1); private c = new THREE.Color();
 
@@ -27,27 +29,31 @@ export class TrafficView {
         totalEmissiveRadiance += ( k == 3 || k == 4 ? vec3( 1.0, 0.035, 0.012 ) : k > 5 ? vec3( 1.0, 0.36, 0.02 ) : vTint ) * e; } }`, 'replace');
     });
     for (const t of TRAFFIC_MODELS) {
-      const model = fleetModel(t.id, detail), g = new THREE.BufferGeometry(); g.index = model.geo.index; for (const [k, v] of Object.entries(model.geo.attributes)) g.setAttribute(k, v);
-      const state = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4).setUsage(THREE.DynamicDrawUsage), more = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4).setUsage(THREE.DynamicDrawUsage);
-      g.setAttribute('iState', state); g.setAttribute('iMore', more);
-      const mesh = new THREE.InstancedMesh(g, this.mat, CAP); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0;
-      this.group.add(mesh); this.batches.set(t.id, { mesh, model, state, more });
+      const model = fleetModel(t.id, detail);
+      const batch = (geo: THREE.BufferGeometry): Batch => {
+        const g = new THREE.BufferGeometry(); g.index = geo.index; for (const [k, v] of Object.entries(geo.attributes)) g.setAttribute(k, v);
+        const state = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4).setUsage(THREE.DynamicDrawUsage), more = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4).setUsage(THREE.DynamicDrawUsage);
+        g.setAttribute('iState', state); g.setAttribute('iMore', more);
+        const mesh = new THREE.InstancedMesh(g, this.mat, CAP); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0;
+        this.group.add(mesh); return { mesh, model, state, more };
+      };
+      this.batches.set(t.id, [batch(model.geo), batch(model.far)]);
     }
   }
-  model(id: string) { return this.batches.get(id)!.model; }
+  model(id: string) { return this.batches.get(id)![0].model; }
 
   /** Writes the cars that the camera can see. */
   update(cars: readonly TrafficCar[], cam: THREE.Camera, view: number) {
-    for (const b of this.batches.values()) b.mesh.count = 0;
+    for (const p of this.batches.values()) for (const b of p) b.mesh.count = 0;
     const f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), lamps = G.uNight.value > 0.2 || G.uRain.value > 0.3 || G.uWet.value > 0.6 ? 1 : 0;
     for (const c of cars) {
-      const b = this.batches.get(c.model); if (!b || b.mesh.count >= CAP) continue;
       const dx = c.x - cam.position.x, dy = c.y - cam.position.y, dz = c.z - cam.position.z, d = Math.hypot(dx, dy, dz);
       if (d > 480 * view || (d > 26 && dx * f.x + dy * f.y + dz * f.z < -8)) continue;
+      const b = this.batches.get(c.model)?.[d < NEAR ? 0 : 1]; if (!b || b.mesh.count >= CAP) continue;
       const i = b.mesh.count++; this.q.setFromEuler(this.e.set(c.pitch, c.heading, 0, 'YXZ')); this.m.compose(this.p.set(c.x, c.y, c.z), this.q, this.one); b.mesh.setMatrixAt(i, this.m);
       this.c.set(c.color); b.state.setXYZW(i, c.spin % 6.28318, c.steer, c.parked ? 0 : lamps, c.brake && !c.parked ? 1 : 0); b.more.setXYZW(i, this.c.r, this.c.g, this.c.b, c.turn);
     }
-    for (const b of this.batches.values()) if (b.mesh.count) { b.mesh.instanceMatrix.needsUpdate = b.state.needsUpdate = b.more.needsUpdate = true; }
+    for (const p of this.batches.values()) for (const b of p) if (b.mesh.count) { b.mesh.instanceMatrix.needsUpdate = b.state.needsUpdate = b.more.needsUpdate = true; }
   }
-  dispose() { this.group.removeFromParent(); for (const b of this.batches.values()) b.mesh.dispose(); this.mat.dispose(); }
+  dispose() { this.group.removeFromParent(); for (const p of this.batches.values()) for (const b of p) b.mesh.dispose(); this.mat.dispose(); }
 }
